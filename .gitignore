@@ -1,0 +1,16 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+src-tauri/target/
+
+# Local Secrets, Logs & Temp Files
+.env
+.env.*
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Local Personal Helper Scripts (never commit)
+ssh-kayit.ps1
