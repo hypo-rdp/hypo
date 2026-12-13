@@ -2215,7 +2215,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     roomId: '',
     activeTab: 'chat',
     showSettings: false,
-    settingsSection: 'audio',
+    settingsSection: 'network',
     mobileSidebarOpen: false,
     overlayVisible: false,
 

@@ -47,12 +47,12 @@ function formatBinding(b: HotkeyBinding): string {
   return [...b.modifiers, b.code].join(' + ');
 }
 
-const AI_DENOISERS: Array<{ id: AiDenoiserMode; title: string }> = [
-  { id: 'rnnoise', title: 'RNNoise AI (Önerilen)' },
-  { id: 'gtcrn', title: 'GTCRN Derin Öğrenme' },
-  { id: 'speex', title: 'SpeexDSP' },
-  { id: 'browser', title: 'Standart' },
-  { id: 'off', title: 'Kapalı' },
+const AI_DENOISERS: Array<{ id: AiDenoiserMode; titleEn: string; titleTr: string }> = [
+  { id: 'rnnoise', titleEn: 'RNNoise AI (Recommended)', titleTr: 'RNNoise AI (Önerilen)' },
+  { id: 'gtcrn', titleEn: 'GTCRN Deep Learning', titleTr: 'GTCRN Derin Öğrenme' },
+  { id: 'speex', titleEn: 'SpeexDSP', titleTr: 'SpeexDSP' },
+  { id: 'browser', titleEn: 'Standard', titleTr: 'Standart' },
+  { id: 'off', titleEn: 'Off', titleTr: 'Kapalı' },
 ];
 
 export function SettingsModal() {
@@ -227,6 +227,7 @@ export function SettingsModal() {
               </span>
               <button
                 onClick={() => setShowSettings(false)}
+                aria-label={t('settings.close')}
                 className="sm:hidden p-1 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -276,6 +277,7 @@ export function SettingsModal() {
             </h3>
             <button
               onClick={() => setShowSettings(false)}
+              aria-label={t('settings.close')}
               className="p-1.5 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -390,7 +392,9 @@ export function SettingsModal() {
                 </div>
 
                 <div className="space-y-2 pt-3 border-t border-white/8">
-                  <label className="block text-slate-300 font-semibold">Sinyal Protokolü</label>
+                  <label className="block text-slate-300 font-semibold">
+                    {pick('Signaling Protocol', 'Sinyal Protokolü')}
+                  </label>
                   <div className="flex gap-2">
                     {(['nostr', 'mqtt', 'torrent'] as SignalingStrategy[]).map((s) => (
                       <button
@@ -413,7 +417,7 @@ export function SettingsModal() {
                       onChange={(e) => patchSettings({ auto_failover: e.target.checked })}
                       className="accent-cyan-400"
                     />
-                    Otomatik yedek geçiş
+                    {pick('Automatic signaling failover', 'Otomatik yedek geçiş')}
                   </label>
                 </div>
 
@@ -421,7 +425,7 @@ export function SettingsModal() {
                 <div className="space-y-2.5 pt-3 border-t border-white/8">
                   <div className="flex items-center justify-between gap-2">
                     <label className="block text-slate-300 font-semibold">
-                      Doğrudan P2P &amp; Özel TURN (İsteğe Bağlı)
+                      {pick('Direct P2P & Custom TURN (Optional)', 'Doğrudan P2P & Özel TURN (İsteğe Bağlı)')}
                     </label>
                     <span
                       data-testid="p2p-turn-mode-badge"
@@ -454,7 +458,7 @@ export function SettingsModal() {
                             <div className="font-mono text-[11px] text-cyan-300 truncate">{srv.urls}</div>
                             {srv.username && (
                               <div className="text-[10px] text-slate-500 truncate">
-                                Kullanıcı: {srv.username}
+                                {pick('User', 'Kullanıcı')}: {srv.username}
                               </div>
                             )}
                           </div>
@@ -462,7 +466,7 @@ export function SettingsModal() {
                             type="button"
                             onClick={() => handleRemoveIceServer(srv.urls)}
                             className="p-1 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 cursor-pointer shrink-0"
-                            title="Sunucuyu Kaldır"
+                            title={pick('Remove server', 'Sunucuyu Kaldır')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -476,7 +480,7 @@ export function SettingsModal() {
                       data-testid="custom-ice-url-input"
                       value={newIceUrl}
                       onChange={(e) => setNewIceUrl(e.target.value)}
-                      placeholder="turn:sunucunuz.com:3478 veya turns:sunucunuz.com:443"
+                      placeholder={pick('turn:yourserver.com:3478 or turns:yourserver.com:443', 'turn:sunucunuz.com:3478 veya turns:sunucunuz.com:443')}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-[#111624] border border-white/10 text-white font-mono text-[11px] focus:outline-none focus:border-cyan-400"
                     />
                     <div className="grid grid-cols-2 gap-2">
@@ -484,7 +488,7 @@ export function SettingsModal() {
                         data-testid="custom-ice-user-input"
                         value={newIceUser}
                         onChange={(e) => setNewIceUser(e.target.value)}
-                        placeholder="Kullanıcı adı (isteğe bağlı)"
+                        placeholder={pick('Username (optional)', 'Kullanıcı adı (isteğe bağlı)')}
                         className="px-2.5 py-1.5 rounded-lg bg-[#111624] border border-white/10 text-white text-[11px] focus:outline-none focus:border-cyan-400"
                       />
                       <input
@@ -492,7 +496,7 @@ export function SettingsModal() {
                         type="password"
                         value={newIcePass}
                         onChange={(e) => setNewIcePass(e.target.value)}
-                        placeholder="Şifre / Credential"
+                        placeholder={pick('Password / Credential', 'Şifre / Credential')}
                         className="px-2.5 py-1.5 rounded-lg bg-[#111624] border border-white/10 text-white text-[11px] focus:outline-none focus:border-cyan-400"
                       />
                     </div>
@@ -518,8 +522,12 @@ export function SettingsModal() {
                       <div className="flex items-center gap-2.5">
                         <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                         <div>
-                          <div className="text-sm font-bold text-white">Google Authenticator Bağlı</div>
-                          <div className="text-[11px] text-emerald-300/80">Gözetimsiz uzaktan erişim aktif</div>
+                          <div className="text-sm font-bold text-white">
+                            {pick('Google Authenticator Connected', 'Google Authenticator Bağlı')}
+                          </div>
+                          <div className="text-[11px] text-emerald-300/80">
+                            {pick('Unattended remote access is active', 'Gözetimsiz uzaktan erişim aktif')}
+                          </div>
                         </div>
                       </div>
                       <button
@@ -527,13 +535,13 @@ export function SettingsModal() {
                         onClick={() => disableTotp()}
                         className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/35 border border-red-500/40 text-red-200 font-bold cursor-pointer disabled:opacity-50"
                       >
-                        Bağlantıyı Kaldır
+                        {pick('Unlink', 'Bağlantıyı Kaldır')}
                       </button>
                     </div>
 
                     <div className="p-4 rounded-xl bg-[#0B0E18] border border-white/8 space-y-3">
                       <label className="flex items-center justify-between text-slate-200 cursor-pointer">
-                        <span>Gözetimsiz Ekran Paylaşımı</span>
+                        <span>{pick('Unattended Screen Share', 'Gözetimsiz Ekran Paylaşımı')}</span>
                         <input
                           type="checkbox"
                           checked={settings.security.allow_unattended_screen}
@@ -544,7 +552,7 @@ export function SettingsModal() {
                         />
                       </label>
                       <label className="flex items-center justify-between text-slate-200 cursor-pointer">
-                        <span>Gözetimsiz RDP Kontrolü</span>
+                        <span>{pick('Unattended RDP Control', 'Gözetimsiz RDP Kontrolü')}</span>
                         <input
                           type="checkbox"
                           checked={settings.security.allow_unattended_rdp}
@@ -555,7 +563,7 @@ export function SettingsModal() {
                         />
                       </label>
                       <label className="flex items-center justify-between text-slate-200 cursor-pointer">
-                        <span>Gözetimsiz Oda Girişi (Bekleme Odası)</span>
+                        <span>{pick('Unattended Room Entry (Waiting Room)', 'Gözetimsiz Oda Girişi (Bekleme Odası)')}</span>
                         <input
                           type="checkbox"
                           checked={settings.security.allow_unattended_room_join}
@@ -575,7 +583,9 @@ export function SettingsModal() {
                         dangerouslySetInnerHTML={{ __html: totpSetupPayload.qr_svg }}
                       />
                       <div className="flex-1 space-y-3 w-full">
-                        <div className="text-sm font-bold text-white">Google Authenticator ile QR Okutun</div>
+                        <div className="text-sm font-bold text-white">
+                          {pick('Scan QR with Google Authenticator', 'Google Authenticator ile QR Okutun')}
+                        </div>
 
                         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#131828] border border-white/10">
                           <code className="text-xs font-mono text-cyan-300 flex-1 break-all">
@@ -585,10 +595,10 @@ export function SettingsModal() {
                             onClick={() =>
                               navigator.clipboard
                                 .writeText(totpSetupPayload.manual_key)
-                                .then(() => showToast('Anahtar kopyalandı'))
+                                .then(() => showToast(pick('Key copied', 'Anahtar kopyalandı')))
                             }
                             className="p-1 rounded hover:bg-white/10 text-slate-300 cursor-pointer"
-                            title="Anahtarı Kopyala"
+                            title={pick('Copy Key', 'Anahtarı Kopyala')}
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -598,7 +608,7 @@ export function SettingsModal() {
                           <input
                             value={otpVerifyInput}
                             onChange={(e) => setOtpVerifyInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            placeholder="6 haneli kod"
+                            placeholder={pick('6-digit code', '6 haneli kod')}
                             inputMode="numeric"
                             maxLength={6}
                             className="w-full px-3 py-2 rounded-lg bg-[#090B12] border border-white/15 text-center font-mono text-base tracking-[0.35em] text-white focus:outline-none focus:border-emerald-400"
@@ -615,14 +625,14 @@ export function SettingsModal() {
                               }}
                               className="flex-1 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 font-semibold cursor-pointer"
                             >
-                              İptal
+                              {pick('Cancel', 'İptal')}
                             </button>
                             <button
                               type="submit"
                               disabled={totpBusy || otpVerifyInput.length !== 6}
                               className="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold disabled:opacity-40 cursor-pointer"
                             >
-                              Doğrula ve Bağla
+                              {pick('Verify & Link', 'Doğrula ve Bağla')}
                             </button>
                           </div>
                         </form>
@@ -634,14 +644,16 @@ export function SettingsModal() {
                     <div className="p-3 rounded-2xl bg-cyan-500/15 border border-cyan-400/30">
                       <ShieldCheck className="w-7 h-7 text-cyan-300" />
                     </div>
-                    <div className="text-sm font-bold text-white">Google Authenticator Bağla</div>
+                    <div className="text-sm font-bold text-white">
+                      {pick('Link Google Authenticator', 'Google Authenticator Bağla')}
+                    </div>
                     <button
                       disabled={totpBusy}
                       onClick={() => beginTotpSetup()}
                       className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer hover:brightness-110 disabled:opacity-50"
                     >
                       <KeyRound className="w-4 h-4" />
-                      QR Kodu Oluştur
+                      {pick('Generate QR Code', 'QR Kodu Oluştur')}
                     </button>
                     {totpAuthError && <div className="text-xs text-red-300">{totpAuthError}</div>}
                   </div>
@@ -682,7 +694,7 @@ export function SettingsModal() {
 
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/8">
                   <div className="space-y-1.5">
-                    <label className="block text-slate-300 font-semibold">Yazı Ölçeği</label>
+                    <label className="block text-slate-300 font-semibold">{pick('Font Scale', 'Yazı Ölçeği')}</label>
                     <div className="flex gap-1.5">
                       {[85, 100, 115, 125].map((sc) => (
                         <button
@@ -694,20 +706,20 @@ export function SettingsModal() {
                               : 'bg-white/5 text-slate-400 border border-white/5'
                           }`}
                         >
-                          %{sc}
+                          {sc}%
                         </button>
                       ))}
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-slate-300 font-semibold">Yoğunluk</label>
+                    <label className="block text-slate-300 font-semibold">{pick('Density', 'Yoğunluk')}</label>
                     <div className="flex gap-1.5">
                       {(
                         [
-                          ['compact', 'Kompakt'],
-                          ['comfortable', 'Dengeli'],
-                          ['spacious', 'Geniş'],
+                          ['compact', pick('Compact', 'Kompakt')],
+                          ['comfortable', pick('Balanced', 'Dengeli')],
+                          ['spacious', pick('Spacious', 'Geniş')],
                         ] as Array<[UiDensity, string]>
                       ).map(([id, lbl]) => (
                         <button
@@ -728,12 +740,12 @@ export function SettingsModal() {
 
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/8">
                   <div className="space-y-1.5">
-                    <label className="block text-slate-300 font-semibold">Kenar Çubuğu</label>
+                    <label className="block text-slate-300 font-semibold">{pick('Sidebar Position', 'Kenar Çubuğu')}</label>
                     <div className="flex gap-2">
                       {(
                         [
-                          ['left', 'Sol'],
-                          ['right', 'Sağ'],
+                          ['left', pick('Left', 'Sol')],
+                          ['right', pick('Right', 'Sağ')],
                         ] as const
                       ).map(([pos, lbl]) => (
                         <button
@@ -752,13 +764,13 @@ export function SettingsModal() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-slate-300 font-semibold">Çoklu Ekran</label>
+                    <label className="block text-slate-300 font-semibold">{pick('Multi-Monitor', 'Çoklu Ekran')}</label>
                     <div className="flex gap-1.5">
                       {(
                         [
-                          ['side_by_side', 'Yan Yana'],
-                          ['stacked', 'Alt Alta'],
-                          ['grid', 'Izgara'],
+                          ['side_by_side', pick('Side by Side', 'Yan Yana')],
+                          ['stacked', pick('Stacked', 'Alt Alta')],
+                          ['grid', pick('Grid', 'Izgara')],
                         ] as Array<[MultiScreenLayout, string]>
                       ).map(([lay, lbl]) => (
                         <button
@@ -779,7 +791,7 @@ export function SettingsModal() {
 
                 <div className="space-y-2.5 pt-2 border-t border-white/8">
                   <label className="flex items-center justify-between text-slate-200 cursor-pointer">
-                    <span>Ekran izleme onayı sor</span>
+                    <span>{pick('Ask before watching remote screen', 'Ekran izleme onayı sor')}</span>
                     <input
                       type="checkbox"
                       checked={settings.ui.require_watch_approval}
@@ -788,7 +800,7 @@ export function SettingsModal() {
                     />
                   </label>
                   <label className="flex items-center justify-between text-slate-200 cursor-pointer">
-                    <span>Kenar çubuğunu gizle</span>
+                    <span>{pick('Collapse sidebar', 'Kenar çubuğunu gizle')}</span>
                     <input
                       type="checkbox"
                       checked={settings.ui.sidebar_collapsed}
@@ -800,33 +812,33 @@ export function SettingsModal() {
               </div>
             )}
 
-            {/* SES */}
+            {/* AUDIO */}
             {settingsSection === 'audio' && (
               <>
                 <div className="p-3.5 rounded-xl bg-[#0B0E18] border border-white/8 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white flex items-center gap-1.5">
-                      <Headphones className="w-4 h-4 text-cyan-400" /> Cihazlar
+                      <Headphones className="w-4 h-4 text-cyan-400" /> {pick('Devices', 'Cihazlar')}
                     </span>
                     <button
                       onClick={() => refreshAudioDevices()}
                       className="px-2 py-1 rounded-md bg-white/5 hover:bg-white/10 text-slate-300 flex items-center gap-1 cursor-pointer"
                     >
-                      <RefreshCw className="w-3 h-3" /> Yenile
+                      <RefreshCw className="w-3 h-3" /> {pick('Refresh', 'Yenile')}
                     </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="space-y-1">
                       <span className="text-slate-300 font-semibold flex items-center gap-1">
-                        <Mic className="w-3.5 h-3.5 text-emerald-400" /> Mikrofon (Giriş)
+                        <Mic className="w-3.5 h-3.5 text-emerald-400" /> {pick('Microphone (Input)', 'Mikrofon (Giriş)')}
                       </span>
                       <select
                         value={settings.audio.input_device_id}
                         onChange={(e) => patchSettings({ audio: { input_device_id: e.target.value } })}
                         className="w-full px-2.5 py-2 rounded-lg bg-[#131828] border border-white/10 text-white"
                       >
-                        <option value="default">Varsayılan</option>
+                        <option value="default">{pick('Default', 'Varsayılan')}</option>
                         {audioInputs.map((d) => (
                           <option key={d.deviceId} value={d.deviceId}>
                             {d.label}
@@ -837,14 +849,14 @@ export function SettingsModal() {
 
                     <label className="space-y-1">
                       <span className="text-slate-300 font-semibold flex items-center gap-1">
-                        <Volume2 className="w-3.5 h-3.5 text-violet-400" /> Kulaklık / Hoparlör (Çıkış)
+                        <Volume2 className="w-3.5 h-3.5 text-violet-400" /> {pick('Headphones / Speaker (Output)', 'Kulaklık / Hoparlör (Çıkış)')}
                       </span>
                       <select
                         value={settings.audio.output_device_id}
                         onChange={(e) => patchSettings({ audio: { output_device_id: e.target.value } })}
                         className="w-full px-2.5 py-2 rounded-lg bg-[#131828] border border-white/10 text-white"
                       >
-                        <option value="default">Varsayılan</option>
+                        <option value="default">{pick('Default', 'Varsayılan')}</option>
                         {audioOutputs.map((d) => (
                           <option key={d.deviceId} value={d.deviceId}>
                             {d.label}
@@ -863,7 +875,7 @@ export function SettingsModal() {
                           : 'bg-white/8 hover:bg-white/15 text-slate-200'
                       }`}
                     >
-                      {micTestEnabled ? 'Durdur' : 'Mikrofon Testi'}
+                      {micTestEnabled ? pick('Stop', 'Durdur') : pick('Mic Test', 'Mikrofon Testi')}
                     </button>
                     <div className="flex-1 h-2 rounded-full bg-white/8 overflow-hidden">
                       <div
@@ -876,7 +888,7 @@ export function SettingsModal() {
 
                 <div className="p-3.5 rounded-xl bg-[#0B0E18] border border-cyan-500/25 space-y-2">
                   <div className="font-bold text-white flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> Gürültü Engelleme
+                    <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> {pick('Noise Suppression', 'Gürültü Engelleme')}
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                     {AI_DENOISERS.map((opt) => (
@@ -889,7 +901,7 @@ export function SettingsModal() {
                             : 'bg-[#121726] border-white/5 text-slate-400 hover:text-white'
                         }`}
                       >
-                        {opt.title}
+                        {lang === 'tr' ? opt.titleTr : opt.titleEn}
                       </button>
                     ))}
                   </div>
@@ -907,7 +919,7 @@ export function SettingsModal() {
                             : 'bg-white/5 text-slate-400 border border-white/5'
                         }`}
                       >
-                        {mode === 'vad' ? 'Otomatik (VAD)' : 'Bas-Konuş (PTT)'}
+                        {mode === 'vad' ? pick('Automatic (VAD)', 'Otomatik (VAD)') : pick('Push-to-Talk (PTT)', 'Bas-Konuş (PTT)')}
                       </button>
                     ))}
                   </div>
@@ -915,8 +927,8 @@ export function SettingsModal() {
                   <div className="grid grid-cols-2 gap-3">
                     <label className="space-y-1">
                       <div className="flex justify-between text-slate-300">
-                        <span>Mikrofon</span>
-                        <span>%{Math.round(settings.audio.input_gain * 100)}</span>
+                        <span>{pick('Microphone', 'Mikrofon')}</span>
+                        <span>{Math.round(settings.audio.input_gain * 100)}%</span>
                       </div>
                       <input
                         type="range"
@@ -930,8 +942,8 @@ export function SettingsModal() {
                     </label>
                     <label className="space-y-1">
                       <div className="flex justify-between text-slate-300">
-                        <span>Çıkış</span>
-                        <span>%{Math.round(settings.audio.output_volume * 100)}</span>
+                        <span>{pick('Output', 'Çıkış')}</span>
+                        <span>{Math.round(settings.audio.output_volume * 100)}%</span>
                       </div>
                       <input
                         type="range"
@@ -965,7 +977,7 @@ export function SettingsModal() {
                       />
                     </label>
                     <label className="flex items-center justify-between text-slate-300 cursor-pointer">
-                      <span>Yankı Engelleme</span>
+                      <span>{pick('Echo Cancellation', 'Yankı Engelleme')}</span>
                       <input
                         type="checkbox"
                         checked={settings.audio.echo_cancellation}
@@ -974,7 +986,7 @@ export function SettingsModal() {
                       />
                     </label>
                     <label className="flex items-center justify-between text-slate-300 cursor-pointer">
-                      <span>Otomatik Kazanç</span>
+                      <span>{pick('Auto Gain (AGC)', 'Otomatik Kazanç')}</span>
                       <input
                         type="checkbox"
                         checked={settings.audio.auto_gain_control}
@@ -1005,15 +1017,15 @@ export function SettingsModal() {
               </>
             )}
 
-            {/* KISAYOLLAR */}
+            {/* HOTKEYS */}
             {settingsSection === 'hotkeys' && (
               <div className="space-y-2">
                 {(
                   [
-                    ['ptt', 'Bas-Konuş (PTT)'],
-                    ['whisper', 'Fısıldama'],
-                    ['toggle_mute', 'Mikrofon'],
-                    ['toggle_deafen', 'Kulaklık'],
+                    ['ptt', pick('Push-to-Talk (PTT)', 'Bas-Konuş (PTT)')],
+                    ['whisper', pick('Whisper', 'Fısıldama')],
+                    ['toggle_mute', pick('Mute Microphone', 'Mikrofon')],
+                    ['toggle_deafen', pick('Deafen Audio', 'Kulaklık')],
                     ['toggle_clutch', 'Clutch'],
                     ['toggle_overlay', 'Overlay'],
                   ] as const
@@ -1034,13 +1046,13 @@ export function SettingsModal() {
                           : 'bg-white/8 text-cyan-300 hover:bg-white/15'
                       }`}
                     >
-                      {capturingKey === key ? 'Tuşa Basın...' : formatBinding(settings.hotkeys[key])}
+                      {capturingKey === key ? pick('Press any key...', 'Tuşa Basın...') : formatBinding(settings.hotkeys[key])}
                     </button>
                   </div>
                 ))}
 
                 <div className="px-3.5 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-200 flex items-center justify-between">
-                  <span>RDP Acil Kesme</span>
+                  <span>{pick('RDP Emergency Kill-Switch', 'RDP Acil Kesme')}</span>
                   <kbd className="font-mono font-bold">Ctrl + Alt + Esc</kbd>
                 </div>
               </div>
@@ -1109,11 +1121,16 @@ export function SettingsModal() {
                 </label>
                 <label
                   className="flex items-center justify-between gap-3 text-slate-200 cursor-pointer"
-                  title="Varsayılan kapalı (WebCodecs GPU + WebGL2 kullanılır — NVIDIA Overlay kilitlenmesini önler)"
+                  title={pick(
+                    'Off by default (uses WebCodecs GPU + WebGL2 — prevents NVIDIA Overlay freeze)',
+                    'Varsayılan kapalı (WebCodecs GPU + WebGL2 kullanılır — NVIDIA Overlay kilitlenmesini önler)',
+                  )}
                 >
                   <span>
-                    Deneysel D3D11 Native Pencere{' '}
-                    <span className="text-[10px] text-slate-400">(NVIDIA Overlay varsa kapalı tutun)</span>
+                    {pick('Experimental Native D3D11 Window', 'Deneysel D3D11 Native Pencere')}{' '}
+                    <span className="text-[10px] text-slate-400">
+                      {pick('(keep off if NVIDIA Overlay is active)', '(NVIDIA Overlay varsa kapalı tutun)')}
+                    </span>
                   </span>
                   <input
                     type="checkbox"
@@ -1147,17 +1164,23 @@ export function SettingsModal() {
                   <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#090B12] border border-white/8">
                     <div className="min-w-0">
                       <div className="text-slate-200 font-semibold">
-                        Yönetici (Admin) Pencerelerinde RDP Kontrolü
+                        {pick('RDP Control in Admin Windows', 'Yönetici (Admin) Pencerelerinde RDP Kontrolü')}
                       </div>
                       <div className="text-[10px] text-slate-400">
                         {vnicStatus.is_admin
-                          ? 'Yönetici yetkisi aktif — VS Code [Admin], Görev Yöneticisi vb. tam kontrol edilir'
-                          : 'Standart yetki — Yönetici ([Administrator]) pencerelerinde tıklama Windows (UIPI) ile engellenir'}
+                          ? pick(
+                              'Administrator privileges active — full control over elevated windows (VS Code Admin, Task Manager, etc.)',
+                              'Yönetici yetkisi aktif — VS Code [Admin], Görev Yöneticisi vb. tam kontrol edilir',
+                            )
+                          : pick(
+                              'Standard privileges — clicks on Administrator windows are blocked by Windows UIPI',
+                              'Standart yetki — Yönetici ([Administrator]) pencerelerinde tıklama Windows (UIPI) ile engellenir',
+                            )}
                       </div>
                     </div>
                     {vnicStatus.is_admin ? (
                       <span className="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold text-[10px] shrink-0">
-                        Yönetici Aktif
+                        {pick('Admin Active', 'Yönetici Aktif')}
                       </span>
                     ) : (
                       <button
@@ -1166,14 +1189,16 @@ export function SettingsModal() {
                         onClick={() => void relaunchAsAdminForVnic()}
                         className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 font-bold text-[11px] cursor-pointer shrink-0 transition"
                       >
-                        Yönetici Olarak Başlat
+                        {pick('Restart as Admin', 'Yönetici Olarak Başlat')}
                       </button>
                     )}
                   </div>
                 )}
 
                 <div className="pt-3 border-t border-white/8 space-y-1.5">
-                  <label className="block text-slate-300 font-semibold">İndirme Klasörü</label>
+                  <label className="block text-slate-300 font-semibold">
+                    {pick('Download Folder', 'İndirme Klasörü')}
+                  </label>
                   <div className="flex gap-2">
                     <input
                       readOnly
@@ -1184,7 +1209,7 @@ export function SettingsModal() {
                       onClick={handlePickDownloadDir}
                       className="px-3 py-2 rounded-lg bg-white/8 hover:bg-white/15 text-white font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <FolderOpen className="w-3.5 h-3.5" /> Seç
+                      <FolderOpen className="w-3.5 h-3.5" /> {pick('Browse', 'Seç')}
                     </button>
                   </div>
                 </div>
