@@ -3150,4 +3150,23 @@ describe('UI Component & Architecture Integration Tests', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1024 });
     inputSpy.mockRestore();
   });
+
+  it('supports iOS Safari & Android Chrome voice MIME fallback (.m4a) and WebAudio unlock', async () => {
+    const { extensionForVoiceMime, pickSupportedVoiceMime } = await import('../media/chatRecorder');
+    const { voicePipeline } = await import('../media/voicePipeline');
+
+    expect(extensionForVoiceMime('audio/mp4;codecs=mp4a.40.2')).toBe('m4a');
+    expect(extensionForVoiceMime('audio/aac')).toBe('m4a');
+    expect(extensionForVoiceMime('audio/webm;codecs=opus')).toBe('webm');
+    expect(extensionForVoiceMime('audio/ogg;codecs=opus')).toBe('ogg');
+
+    const origMediaRecorder = (globalThis as Record<string, unknown>).MediaRecorder;
+    (globalThis as Record<string, unknown>).MediaRecorder = {
+      isTypeSupported: (mime: string) => mime === 'audio/mp4;codecs=mp4a.40.2',
+    };
+    expect(pickSupportedVoiceMime()).toBe('audio/mp4;codecs=mp4a.40.2');
+    (globalThis as Record<string, unknown>).MediaRecorder = origMediaRecorder;
+
+    expect(() => voicePipeline.unlockAudio()).not.toThrow();
+  });
 });

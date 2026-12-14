@@ -192,7 +192,7 @@ export function VirtualNetworkPanel() {
                 {pick('Restart as Admin', 'Yönetici Olarak Başlat')}
               </button>
             ) : !vnicStatus.active ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={adapterNameInput}
                   onChange={(e) => setAdapterNameInput(e.target.value)}
@@ -455,7 +455,7 @@ export function VirtualNetworkPanel() {
 
           {/* Custom Local -> Remote */}
           <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <select
                 value={customPeerId || peerList[0]?.id || ''}
                 onChange={(e) => setCustomPeerId(e.target.value)}

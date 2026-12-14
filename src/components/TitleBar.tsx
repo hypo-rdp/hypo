@@ -112,7 +112,7 @@ export function TitleBar() {
           }
         >
           <span className="hypo-status-pill__dot" aria-hidden="true" />
-          <span className="truncate max-w-[110px] sm:max-w-[180px]">
+          <span className="truncate max-w-[84px] sm:max-w-[180px]">
             {connected
               ? admissionState === 'admitted'
                 ? `#${roomId} · ${activeStrategy.toUpperCase()}`

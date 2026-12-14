@@ -29,6 +29,26 @@ function pickSupportedMime(candidates: string[], fallback: string): string {
   return fallback;
 }
 
+export function pickSupportedVoiceMime(): string {
+  return pickSupportedMime(
+    [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/mp4;codecs=mp4a.40.2',
+      'audio/mp4',
+      'audio/aac',
+      'audio/ogg;codecs=opus',
+    ],
+    '',
+  );
+}
+
+export function extensionForVoiceMime(mime: string): string {
+  const lower = mime.toLowerCase();
+  if (lower.includes('mp4') || lower.includes('aac') || lower.includes('m4a')) return 'm4a';
+  if (lower.includes('ogg')) return 'ogg';
+  return 'webm';
+}
 function timestampSlug(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -101,12 +121,11 @@ export class VoiceNoteRecorder {
       constraints.deviceId = { ideal: inputDeviceId };
     }
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: constraints, video: false });
-    const mime = pickSupportedMime(
-      ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'],
-      'audio/webm',
-    );
+    const mime = pickSupportedVoiceMime();
     this.chunks = [];
-    this.recorder = new MediaRecorder(this.stream, { mimeType: mime, audioBitsPerSecond: 64_000 });
+    const options: MediaRecorderOptions = { audioBitsPerSecond: 64_000 };
+    if (mime) options.mimeType = mime;
+    this.recorder = new MediaRecorder(this.stream, options);
     this.recorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) this.chunks.push(e.data);
     };
@@ -132,7 +151,7 @@ export class VoiceNoteRecorder {
     });
 
     this.cleanup();
-    const ext = mime.includes('ogg') ? 'ogg' : 'webm';
+    const ext = extensionForVoiceMime(mime);
     return {
       blob,
       filename: `ses-kaydi-${timestampSlug()}.${ext}`,

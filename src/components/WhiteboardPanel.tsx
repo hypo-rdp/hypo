@@ -469,9 +469,9 @@ export function WhiteboardPanel() {
   });
 
   return (
-    <div className="h-full flex flex-col gap-3 p-3.5 sm:p-4 overflow-hidden bg-[#101016]">
+    <div className="h-full flex flex-col gap-2 sm:gap-3 p-2 sm:p-4 overflow-hidden bg-[#101016]">
       {/* Compact HYPO Drawing Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#1d1d28] border border-white/[0.075]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#1d1d28] border border-white/[0.075]">
         <div className="flex flex-wrap items-center gap-1">
           {TOOLS.map(({ id, labelEn, labelTr, icon: Icon }) => {
             const label = lang === 'tr' ? labelTr : labelEn;

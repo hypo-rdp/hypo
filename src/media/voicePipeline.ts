@@ -115,24 +115,50 @@ export class VoicePipeline {
 
   private async ensureContext(outputDeviceId?: string): Promise<AudioContext> {
     if (!this.ctx) {
-      this.ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
+      const AudioCtxCtor =
+        typeof window !== 'undefined'
+          ? window.AudioContext ||
+            (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+          : AudioContext;
+      this.ctx = new AudioCtxCtor({ sampleRate: 48000, latencyHint: 'interactive' });
       this.masterOutGain = this.ctx.createGain();
-      this.masterOutDest = this.ctx.createMediaStreamDestination();
-      this.masterOutGain.connect(this.masterOutDest);
 
-      // Route master output through an HTMLAudioElement so setSinkId works across all Chromium/WebView2 versions
-      this.masterSinkEl = document.createElement('audio');
-      this.masterSinkEl.srcObject = this.masterOutDest.stream;
-      this.masterSinkEl.autoplay = true;
-      this.masterSinkEl.play().catch(() => {});
+      // Route via HTMLAudioElement when setSinkId is supported (Desktop Chromium/WebView2),
+      // and directly to AudioContext.destination on iOS Safari/WKWebView & mobile WebViews
+      // where MediaStreamDestination -> <audio> silently drops audio without setSinkId.
+      const supportsSinkId =
+        typeof HTMLAudioElement !== 'undefined' && 'setSinkId' in HTMLAudioElement.prototype;
+      if (supportsSinkId) {
+        this.masterOutDest = this.ctx.createMediaStreamDestination();
+        this.masterOutGain.connect(this.masterOutDest);
+        this.masterSinkEl = document.createElement('audio');
+        this.masterSinkEl.setAttribute('playsinline', 'true');
+        this.masterSinkEl.srcObject = this.masterOutDest.stream;
+        this.masterSinkEl.autoplay = true;
+        this.masterSinkEl.play().catch(() => {});
+      } else {
+        this.masterOutGain.connect(this.ctx.destination);
+      }
     }
     if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
+      await this.ctx.resume().catch(() => {});
     }
     if (outputDeviceId) {
       await this.applyOutputDevice(outputDeviceId);
     }
     return this.ctx;
+  }
+
+  /**
+   * Unlocks suspended WebAudio AudioContext on first user touch/click (essential for iOS WKWebView & Safari).
+   */
+  public unlockAudio(): void {
+    if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
+    }
+    if (this.masterSinkEl && this.masterSinkEl.paused) {
+      void this.masterSinkEl.play().catch(() => {});
+    }
   }
 
   public async applyOutputDevice(deviceId: string): Promise<void> {
@@ -497,6 +523,7 @@ export class VoicePipeline {
     this.attachGeneration.set(key, gen);
 
     const audioEl = document.createElement('audio');
+    audioEl.setAttribute('playsinline', 'true');
     audioEl.srcObject = stream;
     audioEl.muted = true;
     audioEl.autoplay = true;

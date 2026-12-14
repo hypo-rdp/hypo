@@ -329,7 +329,7 @@ export function SettingsModal() {
       }}
       className="fixed inset-0 z-50 bg-[#05050a]/80 backdrop-blur-[7px] flex items-center justify-center p-2 sm:p-4"
     >
-      <div className="hypo-modal-surface w-full max-w-[860px] h-[min(680px,90vh)] flex flex-col overflow-hidden">
+      <div className="hypo-modal-surface w-full max-w-[860px] h-[min(680px,92dvh)] flex flex-col overflow-hidden">
         {/* Top Modal Header (HYPO signature) */}
         <header className="flex-none flex items-center justify-between gap-3 px-5 sm:px-6 py-4 sm:py-5 border-b border-white/[0.075]">
           <div>
@@ -786,7 +786,7 @@ export function SettingsModal() {
                   <h3 className="text-[15px] font-bold text-[#f6f5fc] m-0">
                     {pick('Accent Theme', 'Vurgu teması')}
                   </h3>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                     {themeKeys.map((key) => {
                       const theme = ACCENT_THEMES[key];
                       const active = settings.ui.accent_theme === key;
@@ -1343,6 +1343,20 @@ export function SettingsModal() {
                 </section>
               </div>
             )}
+            {/* Mobile Reset Action */}
+            <div className="sm:hidden pt-3 border-t border-white/[0.075]">
+              <button
+                type="button"
+                onClick={() =>
+                  resetSettings().then(() =>
+                    showToast(pick('Settings reset to defaults', 'Ayarlar sıfırlandı')),
+                  )
+                }
+                className="hypo-btn hypo-btn--danger w-full"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> {t('settings.reset')}
+              </button>
+            </div>
           </div>
         </div>
       </div>

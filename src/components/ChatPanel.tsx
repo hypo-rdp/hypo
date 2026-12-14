@@ -445,7 +445,7 @@ export function ChatPanel() {
         setDragOver(false);
         handleBrowserFilesSelected(e.dataTransfer.files);
       }}
-      className={`relative h-full flex flex-col p-3.5 gap-2.5 overflow-hidden bg-[#101016] ${
+      className={`relative h-full flex flex-col p-2 sm:p-3.5 gap-2 sm:gap-2.5 overflow-hidden bg-[#101016] ${
         dragOver ? 'ring-2 ring-inset ring-[var(--accent)]/70 bg-[#1a1529]/60' : ''
       }`}
     >
@@ -525,7 +525,7 @@ export function ChatPanel() {
                 )}
 
                 <div
-                  className={`max-w-[78%] px-3.5 py-2.5 border space-y-2 ${
+                  className={`max-w-[88%] sm:max-w-[78%] px-3 sm:px-3.5 py-2.5 border space-y-2 ${
                     isSelf
                       ? 'rounded-[12px] rounded-br-[4px] bg-[#2a2142]'
                       : 'rounded-[12px] rounded-bl-[4px] bg-[#1d1d28]'
@@ -818,7 +818,7 @@ export function ChatPanel() {
           {showAttachMenu && (
             <div
               data-testid="chat-attach-menu"
-              className="hypo-rise absolute bottom-12 left-0 z-40 w-64 p-1.5 rounded-xl bg-[#16161f] border border-white/15 shadow-[0_16px_48px_rgba(0,0,0,0.6)] space-y-1"
+              className="hypo-rise absolute bottom-12 left-0 z-40 w-[min(16rem,calc(100vw-24px))] p-1.5 rounded-xl bg-[#16161f] border border-white/15 shadow-[0_16px_48px_rgba(0,0,0,0.6)] space-y-1"
             >
               <button
                 type="button"
@@ -883,7 +883,7 @@ export function ChatPanel() {
           {showEmojiPicker && (
             <div
               data-testid="chat-emoji-picker"
-              className="hypo-rise absolute bottom-12 left-0 z-40 w-72 p-2.5 rounded-xl bg-[#16161f] border border-white/15 shadow-[0_16px_48px_rgba(0,0,0,0.6)] space-y-2"
+              className="hypo-rise absolute bottom-12 left-0 z-40 w-[min(18rem,calc(100vw-24px))] p-2.5 rounded-xl bg-[#16161f] border border-white/15 shadow-[0_16px_48px_rgba(0,0,0,0.6)] space-y-2"
             >
               <div className="flex gap-1 overflow-x-auto pb-1.5 border-b border-white/10">
                 {EMOJI_CATEGORIES.map((cat) => (
@@ -933,7 +933,7 @@ export function ChatPanel() {
                 : pick('Type a message... (drop file or paste image)', 'Mesaj yaz... (dosya bırak veya resim yapıştır)')
               : pick('Join a room to chat', 'Odaya bağlanın')
           }
-          className="flex-1 min-w-0 px-2 py-1.5 bg-transparent text-[13.5px] text-[#f6f5fc] placeholder-[#9d9cb0] focus:outline-none disabled:opacity-40"
+          className="flex-1 min-w-0 px-2 py-1.5 bg-transparent text-[16px] sm:text-[13.5px] text-[#f6f5fc] placeholder-[#9d9cb0] focus:outline-none disabled:opacity-40"
         />
 
         {/* Voice Note Record Button */}
@@ -1197,7 +1197,7 @@ function ChatAttachmentCard({
     return (
       <div
         data-testid={`chat-att-audio-${messageId}`}
-        className="w-72 max-w-full p-2.5 rounded-xl bg-[#101016]/75 border border-white/10 space-y-2"
+        className="w-full max-w-[265px] sm:w-72 p-2.5 rounded-xl bg-[#101016]/75 border border-white/10 space-y-2"
       >
         <div className="flex items-center gap-2 text-xs">
           <Volume2 className="w-4 h-4 text-[#4ad9a0] shrink-0" />
@@ -1227,7 +1227,7 @@ function ChatAttachmentCard({
   if (att.kind === 'video') {
     const canPlayNow = Boolean(playableUrl) && (isSelf || status === 'ready');
     return (
-      <div data-testid={`chat-att-video-${messageId}`} className="w-80 max-w-full space-y-1.5">
+      <div data-testid={`chat-att-video-${messageId}`} className="w-full max-w-[285px] sm:w-80 space-y-1.5">
         {videoPlaying && canPlayNow ? (
           <div className="relative rounded-xl overflow-hidden border border-[var(--accent-border)] bg-black">
             <video
@@ -1235,6 +1235,7 @@ function ChatAttachmentCard({
               src={playableUrl}
               poster={att.thumbnailDataUrl}
               controls
+              playsInline
               autoPlay
               className="w-full max-h-72 bg-black"
             />
@@ -1324,7 +1325,7 @@ function ChatAttachmentCard({
   return (
     <div
       data-testid={`chat-att-file-${messageId}`}
-      className="w-72 max-w-full p-2.5 rounded-xl bg-[#101016]/75 border border-white/10 space-y-2"
+      className="w-full max-w-[265px] sm:w-72 p-2.5 rounded-xl bg-[#101016]/75 border border-white/10 space-y-2"
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="p-2 rounded-lg bg-[var(--purple-dim)] text-[var(--accent)] shrink-0">

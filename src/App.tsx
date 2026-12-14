@@ -23,6 +23,7 @@ import { TitleBar } from './components/TitleBar';
 import { VirtualNetworkPanel } from './components/VirtualNetworkPanel';
 import { WhiteboardPanel } from './components/WhiteboardPanel';
 import { useI18n } from './i18n/translations';
+import { voicePipeline } from './media/voicePipeline';
 import { type ActiveTab, useAppStore } from './store/useAppStore';
 
 export function App() {
@@ -94,6 +95,54 @@ export function App() {
   useEffect(() => {
     init();
   }, [init]);
+
+  // First-gesture WebAudio unlock for iOS Safari & Android mobile browsers
+  useEffect(() => {
+    const unlock = () => {
+      voicePipeline.unlockAudio();
+    };
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', unlock);
+      window.removeEventListener('pointerdown', unlock);
+    };
+  }, []);
+
+  // Keep mobile screen awake via Web Screen Wake Lock API while connected in a room/RDP
+  useEffect(() => {
+    if (!connected) return;
+    let active = true;
+    let sentinel: { release: () => Promise<void> } | null = null;
+    const wl = (navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    }).wakeLock;
+
+    const acquire = async () => {
+      if (!active || !wl?.request || document.hidden) return;
+      try {
+        sentinel = await wl.request('screen');
+      } catch {
+        // ignore if unsupported or denied
+      }
+    };
+    void acquire();
+
+    const onVis = () => {
+      if (!document.hidden && !sentinel) {
+        void acquire();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVis);
+      if (sentinel) {
+        void sentinel.release().catch(() => {});
+        sentinel = null;
+      }
+    };
+  }, [connected]);
 
   useEffect(() => {
     if (totpRemoteModal) {

@@ -125,6 +125,7 @@ export function RdpStagePanel() {
   const [rdpFileDragOver, setRdpFileDragOver] = useState(false);
   const [pickerTab, setPickerTab] = useState<'screens' | 'windows'>('screens');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
   const [barHidden, setBarHidden] = useState(false);
   const [hoverRevealBar, setHoverRevealBar] = useState(false);
   const [mobileOptionsOpen, setMobileOptionsOpen] = useState(false);
@@ -349,8 +350,12 @@ export function RdpStagePanel() {
 
   const handleRdpKeyDown = async (e: React.KeyboardEvent<HTMLDivElement>) => {
     // ESC ALWAYS exits fullscreen cleanly (even when control bar is hidden or RDP is active!)
-    if (e.code === 'Escape' && document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
+    if (e.code === 'Escape' && (document.fullscreenElement || pseudoFullscreen)) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      setPseudoFullscreen(false);
+      setIsFullscreen(false);
       return;
     }
     if (!isControllingActive || !activeRemotePeer) return;
@@ -404,8 +409,23 @@ export function RdpStagePanel() {
     if (!el) return;
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
+      setPseudoFullscreen(false);
+      return;
+    }
+    if (pseudoFullscreen) {
+      setPseudoFullscreen(false);
+      setIsFullscreen(false);
+      return;
+    }
+    if (typeof el.requestFullscreen === 'function') {
+      el.requestFullscreen().catch(() => {
+        // Fallback for iOS Safari where div.requestFullscreen is unsupported
+        setPseudoFullscreen(true);
+        setIsFullscreen(true);
+      });
     } else {
-      el.requestFullscreen().catch(() => {});
+      setPseudoFullscreen(true);
+      setIsFullscreen(true);
     }
   };
 
@@ -1109,7 +1129,7 @@ export function RdpStagePanel() {
             {mobileOptionsOpen && activeRemotePeer && (
               <div
                 data-testid="mobile-stage-options-popover"
-                className="hypo-rise md:hidden absolute right-2 top-full mt-1.5 z-40 w-64 p-3 rounded-xl bg-[#16161f]/98 border border-[var(--accent-border)] shadow-[0_16px_48px_rgba(0,0,0,0.65)] space-y-2.5 text-xs backdrop-blur-md"
+                className="hypo-rise md:hidden absolute right-2 top-full mt-1.5 z-40 w-[min(16rem,calc(100vw-16px))] p-3 rounded-xl bg-[#16161f]/98 border border-[var(--accent-border)] shadow-[0_16px_48px_rgba(0,0,0,0.65)] space-y-2.5 text-xs backdrop-blur-md"
               >
                 <div className="flex items-center justify-between text-[11px] text-[#9d9cb0] font-semibold">
                   <span>{t('stage.mobileOptions')}</span>
@@ -1436,6 +1456,8 @@ export function RdpStagePanel() {
         onDragLeave={() => setRdpFileDragOver(false)}
         onDrop={handleRdpFileDrop}
         className={`relative flex-1 min-h-0 rounded-2xl bg-[#0a0a10] border overflow-hidden flex flex-col items-center justify-center outline-none ${
+          pseudoFullscreen ? 'hypo-stage-pseudo-fs' : ''
+        } ${
           rdpFileDragOver
             ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/40'
             : isControllingActive
@@ -1707,6 +1729,18 @@ export function RdpStagePanel() {
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
+
+            {pseudoFullscreen && (
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                className="p-1.5 rounded-full bg-[#282835] hover:bg-[#313142] text-[#f6f5fc] cursor-pointer"
+                aria-label={t('stage.exitFullscreen')}
+                title={t('stage.exitFullscreen')}
+              >
+                <Minimize2 className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             {isControllingActive && (
               <>
