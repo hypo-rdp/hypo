@@ -121,9 +121,9 @@ export function VirtualNetworkPanel() {
   };
 
   return (
-    <div className="h-full overflow-y-auto p-3 sm:p-4 space-y-4">
+    <div className="h-full overflow-y-auto p-3.5 sm:p-5 space-y-4 bg-[#101016]">
       {!isTauriEnv() && (
-        <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-400/35 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-100">
+        <div className="p-3.5 rounded-xl bg-[var(--purple-dim)] border border-[var(--accent-border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[#ecebf5]">
           <span>
             {pick(
               'Virtual Ethernet (Wintun) and local TCP port forwarding require the Windows desktop app.',
@@ -134,48 +134,49 @@ export function VirtualNetworkPanel() {
             href={HYPO_RELEASES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold shrink-0"
+            className="hypo-btn hypo-btn--sm hypo-btn--outline shrink-0"
           >
             {pick('Download HYPO for Windows', 'Windows için HYPO İndir')}
           </a>
         </div>
       )}
 
-      {/* Compact Virtual Ethernet Card */}
-      <div className="p-4 rounded-2xl bg-[#111727] border border-emerald-500/30 space-y-3">
+      {/* Virtual Ethernet Card (Wintun) */}
+      <section className="hypo-card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40">
-              <EthernetPort className="w-5 h-5 text-emerald-300" />
+            <div className="p-2.5 rounded-xl bg-[#4ad9a0]/15 border border-[#4ad9a0]/35">
+              <EthernetPort className="w-5 h-5 text-[#4ad9a0]" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <h2 className="text-[15px] font-bold text-[#f6f5fc] flex items-center gap-2 m-0">
                 {pick('Virtual Network Card (Wintun)', 'Sanal Ağ Kartı (Wintun)')}
                 {vnicStatus.active && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#4ad9a0]/15 border border-[#4ad9a0]/40 text-[#4ad9a0] font-bold">
                     {pick('ACTIVE', 'AKTİF')}
                   </span>
                 )}
               </h2>
-              <div className="text-xs font-mono text-cyan-300 flex items-center gap-2 mt-0.5">
+              <div className="text-xs font-mono text-[var(--accent)] flex items-center gap-2 mt-1 tabular-nums">
                 <span>{vnicStatus.ip_address || selfVirtualIp}/16</span>
                 <button
+                  type="button"
                   onClick={() =>
                     navigator.clipboard
                       .writeText(vnicStatus.ip_address || selfVirtualIp)
                       .then(() => showToast('IP kopyalandı'))
                   }
-                  className="text-slate-400 hover:text-white cursor-pointer"
+                  className="text-[#9d9cb0] hover:text-[#f6f5fc] cursor-pointer"
                   title="IP Kopyala"
                 >
-                  <Copy className="w-3 h-3" />
+                  <Copy className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-slate-500">·</span>
-                <span className="text-slate-400">
+                <span className="text-[#5e5d72]">·</span>
+                <span className="text-[#9d9cb0]">
                   ↑{vnicStatus.tx_packets} ↓{vnicStatus.rx_packets}
                 </span>
-                <span className="text-slate-500">·</span>
-                <span className="text-slate-400">TCP: {activeVnetConns}</span>
+                <span className="text-[#5e5d72]">·</span>
+                <span className="text-[#9d9cb0]">TCP: {activeVnetConns}</span>
               </div>
             </div>
           </div>
@@ -183,10 +184,11 @@ export function VirtualNetworkPanel() {
           <div className="flex items-center gap-2">
             {!vnicStatus.is_admin ? (
               <button
+                type="button"
                 onClick={() => relaunchAsAdminForVnic()}
-                className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 font-bold text-xs flex items-center gap-1.5 hover:bg-amber-500/30 cursor-pointer"
+                className="hypo-btn hypo-btn--sm !bg-[#f9be5f]/15 !border-[#f9be5f]/45 !text-[#f9be5f]"
               >
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                <ShieldAlert className="w-3.5 h-3.5" />
                 {pick('Restart as Admin', 'Yönetici Olarak Başlat')}
               </button>
             ) : !vnicStatus.active ? (
@@ -195,12 +197,13 @@ export function VirtualNetworkPanel() {
                   value={adapterNameInput}
                   onChange={(e) => setAdapterNameInput(e.target.value)}
                   placeholder={pick('Adapter name', 'Kart adı')}
-                  className="w-36 px-2.5 py-1.5 rounded-lg bg-[#090B12] border border-white/15 text-xs text-white"
+                  className="hypo-input w-40 h-9 text-xs"
                 />
                 <button
+                  type="button"
                   disabled={creatingNic}
                   onClick={handleCreateVirtualNic}
-                  className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 hover:brightness-110 cursor-pointer disabled:opacity-50"
+                  className="hypo-btn hypo-btn--primary hypo-btn--sm"
                 >
                   <Power className="w-3.5 h-3.5" />
                   {creatingNic ? pick('Creating...', 'Oluşturuluyor...') : pick('Create Virtual LAN', 'Sanal Ağ Oluştur')}
@@ -208,8 +211,9 @@ export function VirtualNetworkPanel() {
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => destroyVirtualNetwork()}
-                className="px-3.5 py-1.5 rounded-lg bg-red-500/20 border border-red-500/50 text-red-200 font-bold text-xs flex items-center gap-1.5 hover:bg-red-500/30 cursor-pointer"
+                className="hypo-btn hypo-btn--danger hypo-btn--sm"
               >
                 <Power className="w-3.5 h-3.5" />
                 {pick('Disconnect', 'Kapat')}
@@ -219,34 +223,34 @@ export function VirtualNetworkPanel() {
         </div>
 
         {vnicStatus.last_error && (
-          <div className="px-3 py-2 rounded-xl bg-red-500/15 border border-red-500/45 text-xs text-red-200 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#ff5775]/15 border border-[#ff6d85]/40 text-xs text-[#ffb9c6] flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#ff6d85] shrink-0 mt-0.5" />
             <div className="break-words">{vnicStatus.last_error}</div>
           </div>
         )}
 
         {/* Room peers' 10.77.x.y Virtual LAN IP addresses & Wintun status */}
         {peerList.length > 0 && (
-          <div className="pt-2 border-t border-white/10 space-y-1.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="pt-3 border-t border-white/[0.08] space-y-2">
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#9d9cb0]">
               Odadaki Sanal Ağ Eşleri (10.77.0.0/16)
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {peerList.map((peer) => (
                 <div
                   key={peer.id}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#0B101D] border border-white/10 flex items-center justify-between gap-2 text-xs"
+                  className="px-3 py-2 rounded-xl bg-[#101016] border border-white/[0.08] flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0 flex items-center gap-2">
-                    <span className="font-semibold text-white truncate">{peer.nickname}</span>
-                    <span className="font-mono text-cyan-300">{peer.virtualIp}</span>
+                    <span className="font-semibold text-[#f6f5fc] truncate">{peer.nickname}</span>
+                    <span className="font-mono text-[var(--accent)] tabular-nums">{peer.virtualIp}</span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span
                       className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
                         peer.vnicActive
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                          : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
+                          ? 'bg-[#4ad9a0]/15 text-[#4ad9a0] border border-[#4ad9a0]/35'
+                          : 'bg-[#f9be5f]/15 text-[#f9be5f] border border-[#f9be5f]/35'
                       }`}
                       title={
                         peer.vnicActive
@@ -257,12 +261,13 @@ export function VirtualNetworkPanel() {
                       {peer.vnicActive ? 'Wintun Aktif' : 'Kart Kapalı'}
                     </span>
                     <button
+                      type="button"
                       onClick={() =>
                         navigator.clipboard
                           .writeText(peer.virtualIp)
                           .then(() => showToast(`${peer.nickname} IP kopyalandı: ${peer.virtualIp}`))
                       }
-                      className="p-1 rounded bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer"
+                      className="hypo-icon-btn w-6 h-6"
                       title="Eşin Sanal IP adresini kopyala"
                     >
                       <Copy className="w-3 h-3" />
@@ -273,21 +278,27 @@ export function VirtualNetworkPanel() {
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Protocol Mismatch Warning */}
       {vnetDiagnostics.length > 0 && (
-        <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-100 space-y-1">
+        <div className="p-3.5 rounded-xl bg-[#f9be5f]/12 border border-[#f9be5f]/40 text-[#fde68a] space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold flex items-center gap-1.5 text-amber-300">
+            <span className="text-xs font-bold flex items-center gap-1.5 text-[#f9be5f]">
               <AlertTriangle className="w-3.5 h-3.5" /> Protokol Uyarısı
             </span>
-            <button onClick={() => clearVnetDiagnostics()} className="p-1 rounded hover:bg-white/10 text-amber-200 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => clearVnetDiagnostics()}
+              className="hypo-icon-btn w-6 h-6 !text-[#fde68a]"
+            >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
           {vnetDiagnostics.map((d, i) => (
-            <div key={i} className="text-xs">{d.message}</div>
+            <div key={i} className="text-xs">
+              {d.message}
+            </div>
           ))}
         </div>
       )}
@@ -295,22 +306,23 @@ export function VirtualNetworkPanel() {
       {/* TCP Port Tunneling */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Left: Expose Local Port */}
-        <div className="p-4 rounded-2xl bg-[#111522] border border-white/8 space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            <Server className="w-3.5 h-3.5 text-violet-400" />
-            Port Paylaş
+        <section className="hypo-card space-y-3.5">
+          <h3 className="text-sm font-bold text-[#f6f5fc] flex items-center gap-2 m-0">
+            <Server className="w-4 h-4 text-[var(--accent)]" />
+            {pick('Share Local Port', 'Port Paylaş')}
           </h3>
 
           <div className="flex flex-wrap gap-1.5">
             {PORT_PRESETS.map((pr) => (
               <button
                 key={pr.port}
+                type="button"
                 onClick={() => {
                   setNewPort(String(pr.port));
                   setNewLabel(pr.label);
                   setNewProtocol(pr.protocol as 'http' | 'https' | 'tcp');
                 }}
-                className="px-2 py-1 rounded-md bg-white/5 hover:bg-violet-500/20 text-[11px] text-slate-300 hover:text-violet-200 cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-[#101016] border border-white/[0.08] hover:border-[var(--accent-border)] hover:text-[var(--hypo-accent-text)] text-[11px] font-medium text-[#c2c1d1] transition cursor-pointer"
               >
                 {pr.label} ({pr.port})
               </button>
@@ -321,7 +333,7 @@ export function VirtualNetworkPanel() {
             <select
               value={newProtocol}
               onChange={(e) => setNewProtocol(e.target.value as 'http' | 'https' | 'tcp')}
-              className="px-2 py-2 rounded-lg bg-[#090B12] border border-white/10 text-xs text-cyan-300 font-bold uppercase"
+              className="hypo-select h-9 text-xs text-[var(--hypo-accent-text)] font-bold uppercase"
             >
               <option value="http">HTTP</option>
               <option value="https">HTTPS</option>
@@ -334,43 +346,45 @@ export function VirtualNetworkPanel() {
               value={newPort}
               onChange={(e) => setNewPort(e.target.value)}
               placeholder="Port"
-              className="w-20 px-2.5 py-2 rounded-lg bg-[#090B12] border border-white/10 text-xs text-white font-mono"
+              className="hypo-input w-24 h-9 text-xs font-mono"
             />
             <input
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
-              placeholder="Ad"
-              className="flex-1 min-w-[100px] px-2.5 py-2 rounded-lg bg-[#090B12] border border-white/10 text-xs text-white"
+              placeholder={pick('Label', 'Ad')}
+              className="hypo-input flex-1 min-w-[100px] h-9 text-xs"
             />
             <button
+              type="button"
               onClick={handleExpose}
-              className="px-3 py-2 rounded-lg bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1 cursor-pointer hover:brightness-110"
+              className="hypo-btn hypo-btn--primary hypo-btn--sm"
             >
-              <Plus className="w-3.5 h-3.5" /> Aç
+              <Plus className="w-3.5 h-3.5" /> {pick('Open', 'Aç')}
             </button>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {exposedPorts.length === 0 ? (
-              <div className="py-4 text-center text-xs text-slate-500 rounded-xl border border-dashed border-white/10">
-                Açık port yok
+              <div className="py-5 text-center text-xs text-[#9d9cb0] rounded-xl bg-[#101016] border border-dashed border-white/10">
+                {pick('No exposed ports', 'Açık port yok')}
               </div>
             ) : (
               exposedPorts.map((p) => (
                 <div
                   key={p.port}
-                  className="px-3 py-2 rounded-xl bg-[#161C2E] border border-violet-500/30 flex items-center justify-between text-xs"
+                  className="px-3 py-2.5 rounded-xl bg-[#101016] border border-[var(--accent-border)] flex items-center justify-between text-xs"
                 >
                   <div>
-                    <span className="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-200 font-mono text-[10px] uppercase mr-2">
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] font-mono text-[10px] uppercase mr-2">
                       {p.protocol}
                     </span>
-                    <span className="font-mono font-bold text-violet-300">:{p.port}</span>
-                    <span className="text-slate-200 ml-2">{p.label}</span>
+                    <span className="font-mono font-bold text-[var(--accent)]">:{p.port}</span>
+                    <span className="text-[#f6f5fc] ml-2">{p.label}</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => unexposeVnetPort(p.port)}
-                    className="p-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 cursor-pointer"
+                    className="hypo-icon-btn w-7 h-7 !text-[#ff8b9c] hover:!bg-[#ff5775]/20"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -378,45 +392,47 @@ export function VirtualNetworkPanel() {
               ))
             )}
           </div>
-        </div>
+        </section>
 
         {/* Right: Remote Peer Ports */}
-        <div className="p-4 rounded-2xl bg-[#111522] border border-white/8 space-y-3">
+        <section className="hypo-card space-y-3.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <Globe className="w-3.5 h-3.5 text-cyan-400" />
-              Portlara Bağlan
+            <h3 className="text-sm font-bold text-[#f6f5fc] flex items-center gap-2 m-0">
+              <Globe className="w-4 h-4 text-[var(--accent)]" />
+              {pick('Connect to Peer Ports', 'Portlara Bağlan')}
             </h3>
             <button
+              type="button"
               onClick={() => {
                 refreshVnetStatus();
                 refreshVnicStatus();
               }}
-              className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
-              title="Yenile"
+              className="hypo-icon-btn"
+              title={pick('Refresh', 'Yenile')}
             >
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {peerList.every((p) => p.exposedPorts.length === 0) ? (
-              <div className="py-3 text-center text-xs text-slate-500 rounded-xl border border-dashed border-white/10">
-                Paylaşılan servis yok
+              <div className="py-4 text-center text-xs text-[#9d9cb0] rounded-xl bg-[#101016] border border-dashed border-white/10">
+                {pick('No shared services', 'Paylaşılan servis yok')}
               </div>
             ) : (
               peerList.map((peer) =>
                 peer.exposedPorts.map((ep) => (
                   <div
                     key={`${peer.id}-${ep.port}`}
-                    className="px-3 py-2 rounded-xl bg-[#161C2E] border border-cyan-500/25 flex items-center justify-between text-xs"
+                    className="px-3 py-2.5 rounded-xl bg-[#101016] border border-white/[0.08] flex items-center justify-between text-xs"
                   >
                     <div>
-                      <span className="font-bold text-white">{peer.nickname}</span>
-                      <span className="text-cyan-300 font-mono ml-2">:{ep.port}</span>
-                      <span className="text-slate-400 ml-1.5">{ep.label}</span>
+                      <span className="font-bold text-[#f6f5fc]">{peer.nickname}</span>
+                      <span className="text-[var(--accent)] font-mono ml-2">:{ep.port}</span>
+                      <span className="text-[#9d9cb0] ml-1.5">{ep.label}</span>
                     </div>
                     <button
+                      type="button"
                       onClick={() =>
                         openVnetForward(
                           ep.port,
@@ -427,9 +443,9 @@ export function VirtualNetworkPanel() {
                           `${peer.nickname} · ${ep.label}`,
                         )
                       }
-                      className="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-semibold hover:bg-cyan-500/35 flex items-center gap-1 cursor-pointer"
+                      className="hypo-btn hypo-btn--sm hypo-btn--outline"
                     >
-                      <Link2 className="w-3 h-3" /> Bağlan
+                      <Link2 className="w-3 h-3" /> {pick('Connect', 'Bağlan')}
                     </button>
                   </div>
                 )),
@@ -438,15 +454,15 @@ export function VirtualNetworkPanel() {
           </div>
 
           {/* Custom Local -> Remote */}
-          <div className="pt-2 border-t border-white/8 space-y-2">
+          <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
             <div className="grid grid-cols-4 gap-1.5">
               <select
                 value={customPeerId || peerList[0]?.id || ''}
                 onChange={(e) => setCustomPeerId(e.target.value)}
-                className="px-2 py-1.5 rounded-lg bg-[#090B12] border border-white/10 text-xs text-slate-200"
+                className="hypo-select h-9 text-xs"
               >
                 {peerList.length === 0 ? (
-                  <option value="">Eş yok</option>
+                  <option value="">{pick('No peer', 'Eş yok')}</option>
                 ) : (
                   peerList.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -458,7 +474,7 @@ export function VirtualNetworkPanel() {
               <select
                 value={customProtocol}
                 onChange={(e) => setCustomProtocol(e.target.value as 'http' | 'https' | 'tcp')}
-                className="px-2 py-1.5 rounded-lg bg-[#090B12] border border-white/10 text-xs text-cyan-300 font-bold uppercase"
+                className="hypo-select h-9 text-xs text-[var(--hypo-accent-text)] font-bold uppercase"
               >
                 <option value="http">HTTP</option>
                 <option value="https">HTTPS</option>
@@ -468,42 +484,43 @@ export function VirtualNetworkPanel() {
                 type="number"
                 value={customLocalPort}
                 onChange={(e) => setCustomLocalPort(e.target.value)}
-                placeholder="Yerel"
-                className="px-2 py-1.5 rounded-lg bg-[#090B12] border border-white/10 text-xs text-white font-mono"
+                placeholder={pick('Local', 'Yerel')}
+                className="hypo-input h-9 text-xs font-mono"
               />
               <input
                 type="number"
                 value={customRemotePort}
                 onChange={(e) => setCustomRemotePort(e.target.value)}
-                placeholder="Uzak"
-                className="px-2 py-1.5 rounded-lg bg-[#090B12] border border-white/10 text-xs text-white font-mono"
+                placeholder={pick('Remote', 'Uzak')}
+                className="hypo-input h-9 text-xs font-mono"
               />
             </div>
 
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[#c2c1d1] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={bindAllLan}
                   onChange={(e) => setBindAllLan(e.target.checked)}
-                  className="accent-cyan-400"
+                  className="accent-[#956cfa]"
                 />
                 LAN (0.0.0.0)
               </label>
               <button
+                type="button"
                 disabled={!connected || peerList.length === 0}
                 onClick={handleManualConnect}
-                className="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-bold disabled:opacity-40 cursor-pointer hover:bg-cyan-500/35"
+                className="hypo-btn hypo-btn--sm hypo-btn--outline"
               >
-                Tüneli Başlat
+                {pick('Start Tunnel', 'Tüneli Başlat')}
               </button>
             </div>
           </div>
 
           {localForwards.length > 0 && (
-            <div className="pt-2 border-t border-white/8 space-y-1.5">
-              <div className="text-[10px] font-bold uppercase text-emerald-400 flex items-center gap-1">
-                <Network className="w-3 h-3" /> Aktif Tüneller
+            <div className="pt-3 border-t border-white/[0.08] space-y-2">
+              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#4ad9a0] flex items-center gap-1.5">
+                <Network className="w-3.5 h-3.5" /> {pick('Active Tunnels', 'Aktif Tüneller')}
               </div>
               {localForwards.map((f) => {
                 const host = f.bind_addr === '0.0.0.0' ? '127.0.0.1' : f.bind_addr;
@@ -512,29 +529,32 @@ export function VirtualNetworkPanel() {
                 return (
                   <div
                     key={f.local_port}
-                    className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs gap-2"
+                    className="px-3 py-2.5 rounded-xl bg-[#4ad9a0]/10 border border-[#4ad9a0]/30 flex items-center justify-between text-xs gap-2"
                   >
-                    <div className="font-mono font-bold text-emerald-300 truncate">
+                    <div className="font-mono font-bold text-[#6ee7b7] truncate">
                       {fullUrl} → :{f.remote_port}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       {isWeb && (
                         <button
+                          type="button"
                           onClick={() => handleOpenUrl(fullUrl)}
-                          className="px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                          className="hypo-btn hypo-btn--sm hypo-btn--outline !min-h-[26px]"
                         >
-                          <ExternalLink className="w-3 h-3" /> Aç
+                          <ExternalLink className="w-3 h-3" /> {pick('Open', 'Aç')}
                         </button>
                       )}
                       <button
+                        type="button"
                         onClick={() => navigator.clipboard.writeText(fullUrl).then(() => showToast('Kopyalandı'))}
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 cursor-pointer"
+                        className="hypo-icon-btn w-7 h-7"
                       >
                         <Copy className="w-3 h-3" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => closeVnetForward(f.local_port)}
-                        className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 cursor-pointer"
+                        className="hypo-icon-btn w-7 h-7 !text-[#ff8b9c] hover:!bg-[#ff5775]/20"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -544,7 +564,7 @@ export function VirtualNetworkPanel() {
               })}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

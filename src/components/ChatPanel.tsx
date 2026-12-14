@@ -8,6 +8,7 @@ import {
   File as FileIcon,
   FileUp,
   FolderOpen,
+  LogIn,
   Maximize,
   Mic,
   Monitor,
@@ -17,6 +18,7 @@ import {
   RefreshCw,
   Save,
   Send,
+  SlidersHorizontal,
   Smile,
   Square,
   Trash2,
@@ -58,8 +60,11 @@ export function ChatPanel() {
   const {
     connected,
     admissionState,
+    roomId,
     peers,
     chatMessages,
+    joinRoom,
+    setShowSettings,
     sendChatMessage,
     sendChatFilesFromPaths,
     sendChatBlobAttachment,
@@ -384,6 +389,48 @@ export function ChatPanel() {
     ? classifyAttachmentKind(pendingMedia.filename, pendingMedia.mimeType)
     : null;
 
+  // Iconic HYPO Welcome Hero when disconnected
+  if (!connected && chatMessages.length === 0) {
+    const defaultRoom = settings.last_room || 'hypo-lobby';
+    return (
+      <section className="hypo-hero-empty hypo-rise">
+        <div className="welcome-content">
+          <div className="welcome-orbit" aria-hidden="true">
+            <img src="./orbit.png" alt="" width={2021} height={778} />
+            <i />
+            <i />
+            <i />
+          </div>
+          <h1>{pick('Welcome to HYPO', "HYPO'ya hoş geldin")}</h1>
+          <p>
+            {pick(
+              'Join a room to voice chat, share your screen, control remote desktops, and collaborate with your team.',
+              'Ekibinle sesli sohbet etmek, ekranını paylaşmak, uzaktan masaüstü yönetmek ve birlikte çalışmak için bir odaya bağlan.',
+            )}
+          </p>
+          <div className="flex items-center justify-center gap-3 mt-7 px-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => joinRoom(defaultRoom, settings.room_password || '', settings.signaling_strategy || 'nostr')}
+              className="hypo-btn hypo-btn--primary min-h-[44px] px-5 rounded-[11px] text-sm"
+            >
+              <LogIn className="w-4 h-4" />
+              {pick(`Join room (#${defaultRoom})`, `Odaya bağlan (#${defaultRoom})`)}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSettings(true, 'network')}
+              className="hypo-btn min-h-[44px] px-5 rounded-[11px] text-sm"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              {pick('Connection settings', 'Bağlantı ayarları')}
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div
       onDragOver={(e) => {
@@ -398,16 +445,23 @@ export function ChatPanel() {
         setDragOver(false);
         handleBrowserFilesSelected(e.dataTransfer.files);
       }}
-      className={`relative h-full flex flex-col p-3.5 gap-2.5 overflow-hidden ${
-        dragOver ? 'ring-2 ring-inset ring-cyan-400/70 bg-cyan-950/15' : ''
+      className={`relative h-full flex flex-col p-3.5 gap-2.5 overflow-hidden bg-[#101016] ${
+        dragOver ? 'ring-2 ring-inset ring-[var(--accent)]/70 bg-[#1a1529]/60' : ''
       }`}
     >
       {/* Drag-and-drop overlay */}
       {dragOver && (
-        <div className="absolute inset-3 z-30 rounded-2xl bg-cyan-950/80 border-2 border-dashed border-cyan-400 backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
-          <FileUp className="w-10 h-10 text-cyan-300 animate-bounce" />
-          <div className="text-sm font-bold text-white">Sohbete Göndermek İçin Bırakın</div>
-          <div className="text-[11px] text-cyan-200/80">100 MB altı anında, 100 MB üzeri alıcı onayıyla aktarılır</div>
+        <div className="absolute inset-3 z-30 rounded-2xl bg-[#191529]/90 border-2 border-dashed border-[var(--accent)] backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
+          <FileUp className="w-10 h-10 text-[var(--accent)]" />
+          <div className="text-sm font-bold text-[#f6f5fc]">
+            {pick('Drop to send in chat', 'Sohbete Göndermek İçin Bırakın')}
+          </div>
+          <div className="text-xs text-[#c2c1d1]">
+            {pick(
+              'Under 100 MB sends immediately; over 100 MB asks receiver approval',
+              '100 MB altı anında, 100 MB üzeri alıcı onayıyla aktarılır',
+            )}
+          </div>
         </div>
       )}
 
@@ -423,14 +477,18 @@ export function ChatPanel() {
       {/* Messages Feed */}
       <div className="flex-1 overflow-y-auto space-y-2.5 px-1">
         {chatMessages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center gap-1.5 text-slate-500">
-            <div className="text-xs font-semibold text-slate-400">
-              {pick('No messages yet', 'Henüz mesaj yok')}
-            </div>
-            <div className="text-[11px]">
+          <div className="h-full flex flex-col items-center justify-center text-center gap-2 px-4">
+            <img
+              src="./orbit.png"
+              alt=""
+              className="w-64 max-w-full opacity-80 pointer-events-none select-none"
+              style={{ maskImage: 'radial-gradient(ellipse, #000 35%, transparent 72%)' }}
+            />
+            <h2 className="text-xl font-bold text-[#f6f5fc] m-0">#{roomId || pick('room', 'oda')}</h2>
+            <div className="text-xs text-[#9d9cb0] max-w-xs leading-relaxed">
               {pick(
-                'Share messages, images, voice notes, video, files, or YouTube links',
-                'Metin, resim, ses, video, dosya veya YouTube linki paylaşabilirsiniz',
+                'No messages yet. Share text, images, voice notes, video, files, or YouTube links.',
+                'İlk mesajı sen yaz. Metin, resim, ses, video, dosya veya YouTube bağlantısı paylaşabilirsin.',
               )}
             </div>
           </div>
@@ -444,18 +502,18 @@ export function ChatPanel() {
               m.senderId || (isSelf ? trysteroEngine.selfId : m.senderName || 'user'),
               roomMemberIds,
             );
-            const initial = (m.senderName || '?').trim().charAt(0).toUpperCase();
+            const initial = (m.senderName || '?').trim().slice(0, 2).toUpperCase();
             const segments = parseChatTextSegments(m.text);
             const youtubeCards = extractYoutubeLinks(m.text);
 
             return (
               <div
                 key={m.id}
-                className={`flex items-end gap-2 ${isSelf ? 'justify-end' : 'justify-start'}`}
+                className={`flex items-end gap-2.5 ${isSelf ? 'justify-end' : 'justify-start'}`}
               >
                 {!isSelf && (
                   <div
-                    className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[11px] font-extrabold border"
+                    className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[10.5px] font-bold border"
                     style={{
                       backgroundColor: theme.badgeBg,
                       borderColor: theme.border,
@@ -467,19 +525,20 @@ export function ChatPanel() {
                 )}
 
                 <div
-                  className={`max-w-[78%] px-3.5 py-2.5 shadow-sm border space-y-2 ${
-                    isSelf ? 'rounded-2xl rounded-br-sm' : 'rounded-2xl rounded-bl-sm'
+                  className={`max-w-[78%] px-3.5 py-2.5 border space-y-2 ${
+                    isSelf
+                      ? 'rounded-[12px] rounded-br-[4px] bg-[#2a2142]'
+                      : 'rounded-[12px] rounded-bl-[4px] bg-[#1d1d28]'
                   }`}
                   style={{
-                    backgroundColor: theme.bg,
-                    borderColor: theme.border,
+                    borderColor: isSelf ? 'var(--accent-border)' : theme.border,
                   }}
                 >
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[11px] font-bold" style={{ color: theme.text }}>
-                      {isSelf ? 'Sen' : m.senderName}
+                    <span className="text-[11.5px] font-bold" style={{ color: theme.text }}>
+                      {isSelf ? pick('You', 'Sen') : m.senderName}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[10.5px] text-[#9d9cb0] tabular-nums">
                       {new Date(m.ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
@@ -499,14 +558,14 @@ export function ChatPanel() {
 
                   {/* Rich Text with Clickable External Links */}
                   {m.text && (
-                    <p className="text-sm text-slate-100 whitespace-pre-wrap break-words leading-relaxed">
+                    <p className="text-[13.5px] text-[#f6f5fc] whitespace-pre-wrap break-words leading-relaxed select-text">
                       {segments.map((seg, i) =>
                         seg.type === 'link' ? (
                           <button
                             key={i}
                             type="button"
                             onClick={() => openExternalUrl(seg.value)}
-                            className="inline text-cyan-300 hover:text-cyan-200 underline underline-offset-2 break-all text-left cursor-pointer"
+                            className="inline text-[var(--accent)] hover:underline underline-offset-2 break-all text-left cursor-pointer"
                             title="Tarayıcıda Aç"
                           >
                             {seg.value}
@@ -527,7 +586,7 @@ export function ChatPanel() {
                           type="button"
                           onClick={() => openExternalUrl(yt.url)}
                           data-testid={`youtube-preview-${yt.videoId}`}
-                          className="group relative block w-full max-w-[320px] rounded-xl overflow-hidden border border-white/15 bg-black hover:border-red-400/60 transition cursor-pointer text-left"
+                          className="group relative block w-full max-w-[320px] rounded-xl overflow-hidden border border-white/12 bg-black hover:border-[#ff6d85]/60 transition cursor-pointer text-left"
                           title="YouTube'da Aç"
                         >
                           <div className="relative aspect-video w-full bg-black">
@@ -537,14 +596,14 @@ export function ChatPanel() {
                               className="w-full h-full object-cover group-hover:scale-[1.03] transition"
                             />
                             <div className="absolute inset-0 bg-black/25 group-hover:bg-black/15 flex items-center justify-center transition">
-                              <div className="w-12 h-8 rounded-lg bg-red-600/95 flex items-center justify-center shadow-lg">
+                              <div className="w-12 h-8 rounded-lg bg-[#e11d48]/95 flex items-center justify-center shadow-lg">
                                 <Play className="w-4 h-4 text-white fill-white ml-0.5" />
                               </div>
                             </div>
                           </div>
-                          <div className="px-2.5 py-1.5 bg-[#0A0E1A] flex items-center justify-between gap-2 text-[11px] text-slate-300">
-                            <span className="truncate font-semibold text-white">YouTube Video</span>
-                            <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                          <div className="px-2.5 py-1.5 bg-[#14141c] flex items-center justify-between gap-2 text-[11px] text-[#c2c1d1]">
+                            <span className="truncate font-semibold text-[#f6f5fc]">YouTube Video</span>
+                            <ExternalLink className="w-3 h-3 text-[#9d9cb0] shrink-0" />
                           </div>
                         </button>
                       ))}
@@ -554,7 +613,7 @@ export function ChatPanel() {
 
                 {isSelf && (
                   <div
-                    className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[11px] font-extrabold border"
+                    className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[10.5px] font-bold border"
                     style={{
                       backgroundColor: theme.badgeBg,
                       borderColor: theme.border,
@@ -575,18 +634,18 @@ export function ChatPanel() {
       {screenRecState !== 'idle' && (
         <div
           data-testid="screen-recording-bar"
-          className="px-3.5 py-2.5 rounded-xl bg-red-500/12 border border-red-400/45 flex flex-wrap items-center justify-between gap-2"
+          className="px-3.5 py-2.5 rounded-xl bg-[#ff5775]/12 border border-[#ff6d85]/40 flex flex-wrap items-center justify-between gap-2"
         >
-          <div className="flex items-center gap-2.5 text-xs font-bold text-white">
+          <div className="flex items-center gap-2.5 text-xs font-bold text-[#f6f5fc]">
             <span
               className={`w-2.5 h-2.5 rounded-full ${
-                screenRecState === 'recording' ? 'bg-red-500 animate-pulse' : 'bg-amber-400'
+                screenRecState === 'recording' ? 'bg-[#ff6d85]' : 'bg-[#f9be5f]'
               }`}
             />
             <span>
               {screenRecState === 'recording' ? 'Ekran Kaydediliyor' : 'Kayıt Duraklatıldı'}
             </span>
-            <span className="font-mono text-red-200 px-1.5 py-0.5 rounded bg-black/40">
+            <span className="font-mono text-[#ffadb9] px-1.5 py-0.5 rounded bg-black/40 tabular-nums">
               {formatDuration(recordingSec)}
             </span>
           </div>
@@ -595,7 +654,7 @@ export function ChatPanel() {
             <button
               type="button"
               onClick={handlePauseResumeScreenRecord}
-              className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="hypo-btn hypo-btn--sm"
             >
               {screenRecState === 'recording' ? (
                 <>
@@ -610,14 +669,14 @@ export function ChatPanel() {
             <button
               type="button"
               onClick={handleStopScreenRecord}
-              className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+              className="hypo-btn hypo-btn--sm hypo-btn--primary"
             >
-              <Square className="w-3 h-3 fill-slate-950" /> Durdur & Önizle
+              <Square className="w-3 h-3 fill-white" /> Durdur & Önizle
             </button>
             <button
               type="button"
               onClick={handleCancelScreenRecord}
-              className="p-1.5 rounded-lg bg-white/8 hover:bg-red-500/25 text-slate-300 hover:text-red-200 cursor-pointer"
+              className="hypo-icon-btn !text-[#ff8b9c] hover:!bg-[#ff5775]/20"
               title="Kaydı İptal Et"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -630,12 +689,12 @@ export function ChatPanel() {
       {voiceRecording && (
         <div
           data-testid="voice-recording-bar"
-          className="px-3.5 py-2.5 rounded-xl bg-rose-500/12 border border-rose-400/45 flex items-center justify-between gap-2"
+          className="px-3.5 py-2.5 rounded-xl bg-[#ff5775]/12 border border-[#ff6d85]/40 flex items-center justify-between gap-2"
         >
-          <div className="flex items-center gap-2.5 text-xs font-bold text-white">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+          <div className="flex items-center gap-2.5 text-xs font-bold text-[#f6f5fc]">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#ff6d85]" />
             <span>Ses Kaydediliyor</span>
-            <span className="font-mono text-rose-200 px-1.5 py-0.5 rounded bg-black/40">
+            <span className="font-mono text-[#ffadb9] px-1.5 py-0.5 rounded bg-black/40 tabular-nums">
               {formatDuration(recordingSec)}
             </span>
           </div>
@@ -643,14 +702,14 @@ export function ChatPanel() {
             <button
               type="button"
               onClick={handleToggleVoiceRecord}
-              className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+              className="hypo-btn hypo-btn--sm hypo-btn--primary"
             >
-              <Square className="w-3 h-3 fill-slate-950" /> Durdur & Önizle
+              <Square className="w-3 h-3 fill-white" /> Durdur & Önizle
             </button>
             <button
               type="button"
               onClick={handleCancelVoiceRecord}
-              className="p-1.5 rounded-lg bg-white/8 hover:bg-red-500/25 text-slate-300 hover:text-red-200 cursor-pointer"
+              className="hypo-icon-btn !text-[#ff8b9c] hover:!bg-[#ff5775]/20"
               title="İptal"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -663,15 +722,15 @@ export function ChatPanel() {
       {pendingMedia && (
         <div
           data-testid="pending-media-preview"
-          className="p-3 rounded-xl bg-[#111728] border border-cyan-400/45 space-y-2.5 shadow-lg"
+          className="p-3.5 rounded-xl bg-[#1d1d28] border border-[var(--accent-border)] space-y-2.5 shadow-lg"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 text-xs">
-              <span className="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 font-bold shrink-0">
+              <span className="px-2 py-0.5 rounded-md bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] font-bold shrink-0">
                 Gönderime Hazır
               </span>
-              <span className="text-white font-semibold truncate">{pendingMedia.filename}</span>
-              <span className="text-slate-400 font-mono shrink-0">
+              <span className="text-[#f6f5fc] font-semibold truncate">{pendingMedia.filename}</span>
+              <span className="text-[#9d9cb0] font-mono shrink-0">
                 {formatBytes(pendingMedia.blob.size)}
                 {pendingMedia.durationSec ? ` · ${formatDuration(pendingMedia.durationSec)}` : ''}
               </span>
@@ -679,7 +738,7 @@ export function ChatPanel() {
             <button
               type="button"
               onClick={clearPendingMedia}
-              className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+              className="hypo-icon-btn"
               title="Vazgeç"
             >
               <X className="w-4 h-4" />
@@ -713,7 +772,7 @@ export function ChatPanel() {
                 type="button"
                 disabled={sendingMedia || !isAdmitted}
                 onClick={handleApproveSendPendingMedia}
-                className="flex-1 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110 disabled:opacity-40"
+                className="hypo-btn hypo-btn--primary flex-1"
               >
                 <Send className="w-3.5 h-3.5" />
                 {sendingMedia ? 'Gönderiliyor...' : 'Sohbete Gönder'}
@@ -721,9 +780,9 @@ export function ChatPanel() {
               <button
                 type="button"
                 onClick={() => handleSaveBlobToPc(pendingMedia.blob, pendingMedia.filename)}
-                className="flex-1 px-3.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                className="hypo-btn flex-1"
               >
-                <Save className="w-3.5 h-3.5 text-cyan-300" />
+                <Save className="w-3.5 h-3.5 text-[var(--accent)]" />
                 PC&apos;ye Kaydet
               </button>
             </div>
@@ -731,9 +790,12 @@ export function ChatPanel() {
         </div>
       )}
 
-      {/* Message Composer Bar with Left Attachment Menu, Emoji Picker, Mic Recorder, and Send */}
-      <form onSubmit={handleSubmit} className="relative flex items-center gap-1.5">
-        {/* Attachments Popover Menu (Left of Input/Send) */}
+      {/* Message Composer Bar */}
+      <form
+        onSubmit={handleSubmit}
+        className="relative flex items-center gap-1.5 p-1.5 rounded-xl bg-[#1d1d28] border border-white/[0.08] focus-within:border-[var(--accent)]/60 focus-within:shadow-[0_0_0_3px_rgba(152,104,247,0.14)] transition"
+      >
+        {/* Attachments Popover Menu */}
         <div className="relative">
           <button
             type="button"
@@ -743,10 +805,10 @@ export function ChatPanel() {
               setShowAttachMenu((v) => !v);
               setShowEmojiPicker(false);
             }}
-            className={`p-2.5 rounded-xl border transition cursor-pointer disabled:opacity-40 ${
+            className={`p-2 rounded-lg transition cursor-pointer disabled:opacity-40 ${
               showAttachMenu
-                ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
-                : 'bg-[#111625] border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                ? 'bg-[var(--purple-dim)] text-[var(--hypo-accent-text)]'
+                : 'text-[#c2c1d1] hover:bg-[#282835] hover:text-[#f6f5fc]'
             }`}
             title="Ekler (Dosya, Ekran Görüntüsü, Ekran Videosu)"
           >
@@ -756,29 +818,29 @@ export function ChatPanel() {
           {showAttachMenu && (
             <div
               data-testid="chat-attach-menu"
-              className="absolute bottom-12 left-0 z-40 w-60 p-1.5 rounded-xl bg-[#121828] border border-cyan-400/35 shadow-2xl space-y-1"
+              className="hypo-rise absolute bottom-12 left-0 z-40 w-64 p-1.5 rounded-xl bg-[#16161f] border border-white/15 shadow-[0_16px_48px_rgba(0,0,0,0.6)] space-y-1"
             >
               <button
                 type="button"
                 onClick={handlePickFiles}
-                className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-slate-100 flex items-center gap-2.5 cursor-pointer"
+                className="w-full px-3 py-2 rounded-lg hover:bg-[#282835] text-left text-xs font-semibold text-[#f6f5fc] flex items-center gap-2.5 transition cursor-pointer"
               >
-                <FileUp className="w-4 h-4 text-cyan-400 shrink-0" />
+                <FileUp className="w-4 h-4 text-[var(--accent)] shrink-0" />
                 <div>
                   <div>Dosya / Medya Gönder</div>
-                  <div className="text-[10px] text-slate-400">100 MB üzeri alıcı onaylı</div>
+                  <div className="text-[10.5px] text-[#9d9cb0]">100 MB üzeri alıcı onaylı</div>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => openCapturePicker('screenshot')}
-                className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-slate-100 flex items-center gap-2.5 cursor-pointer"
+                className="w-full px-3 py-2 rounded-lg hover:bg-[#282835] text-left text-xs font-semibold text-[#f6f5fc] flex items-center gap-2.5 transition cursor-pointer"
               >
-                <Camera className="w-4 h-4 text-emerald-400 shrink-0" />
+                <Camera className="w-4 h-4 text-[#4ad9a0] shrink-0" />
                 <div>
                   <div>Ekran Görüntüsü Al</div>
-                  <div className="text-[10px] text-slate-400">Önizle, gönder veya kaydet</div>
+                  <div className="text-[10.5px] text-[#9d9cb0]">Önizle, gönder veya kaydet</div>
                 </div>
               </button>
 
@@ -786,12 +848,12 @@ export function ChatPanel() {
                 type="button"
                 disabled={screenRecState !== 'idle'}
                 onClick={() => openCapturePicker('video')}
-                className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-slate-100 flex items-center gap-2.5 cursor-pointer disabled:opacity-40"
+                className="w-full px-3 py-2 rounded-lg hover:bg-[#282835] text-left text-xs font-semibold text-[#f6f5fc] flex items-center gap-2.5 disabled:opacity-40 transition cursor-pointer"
               >
-                <Video className="w-4 h-4 text-violet-400 shrink-0" />
+                <Video className="w-4 h-4 text-[#b09aff] shrink-0" />
                 <div>
                   <div>Ekran Videosu Kaydet</div>
-                  <div className="text-[10px] text-slate-400">Duraklat, önizle, gönder/kaydet</div>
+                  <div className="text-[10.5px] text-[#9d9cb0]">Duraklat, önizle, gönder/kaydet</div>
                 </div>
               </button>
             </div>
@@ -808,10 +870,10 @@ export function ChatPanel() {
               setShowEmojiPicker((v) => !v);
               setShowAttachMenu(false);
             }}
-            className={`p-2.5 rounded-xl border transition cursor-pointer disabled:opacity-40 ${
+            className={`p-2 rounded-lg transition cursor-pointer disabled:opacity-40 ${
               showEmojiPicker
-                ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
-                : 'bg-[#111625] border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                ? 'bg-[#f9be5f]/20 text-[#f9be5f]'
+                : 'text-[#c2c1d1] hover:bg-[#282835] hover:text-[#f6f5fc]'
             }`}
             title="Emoji Ekle"
           >
@@ -821,18 +883,18 @@ export function ChatPanel() {
           {showEmojiPicker && (
             <div
               data-testid="chat-emoji-picker"
-              className="absolute bottom-12 left-0 z-40 w-72 p-2.5 rounded-xl bg-[#121828] border border-white/15 shadow-2xl space-y-2"
+              className="hypo-rise absolute bottom-12 left-0 z-40 w-72 p-2.5 rounded-xl bg-[#16161f] border border-white/15 shadow-[0_16px_48px_rgba(0,0,0,0.6)] space-y-2"
             >
-              <div className="flex gap-1 overflow-x-auto pb-1 border-b border-white/10">
+              <div className="flex gap-1 overflow-x-auto pb-1.5 border-b border-white/10">
                 {EMOJI_CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() => setEmojiCategory(cat.id)}
-                    className={`px-2 py-1 rounded-md text-[10px] font-bold shrink-0 cursor-pointer ${
+                    className={`px-2 py-1 rounded-md text-[10.5px] font-semibold shrink-0 transition cursor-pointer ${
                       emojiCategory === cat.id
-                        ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/40'
-                        : 'text-slate-400 hover:bg-white/8 hover:text-white'
+                        ? 'bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] border border-[var(--accent-border)]'
+                        : 'text-[#9d9cb0] hover:bg-[#282835] hover:text-[#f6f5fc]'
                     }`}
                   >
                     {cat.label}
@@ -846,7 +908,7 @@ export function ChatPanel() {
                       key={em}
                       type="button"
                       onClick={() => insertEmoji(em)}
-                      className="h-8 rounded-lg hover:bg-white/12 text-lg flex items-center justify-center cursor-pointer transition hover:scale-110"
+                      className="h-8 rounded-lg hover:bg-[#282835] text-lg flex items-center justify-center cursor-pointer transition hover:scale-110"
                     >
                       {em}
                     </button>
@@ -871,19 +933,19 @@ export function ChatPanel() {
                 : pick('Type a message... (drop file or paste image)', 'Mesaj yaz... (dosya bırak veya resim yapıştır)')
               : pick('Join a room to chat', 'Odaya bağlanın')
           }
-          className="flex-1 px-4 py-2.5 rounded-xl bg-[#111625] border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/60 disabled:opacity-40"
+          className="flex-1 min-w-0 px-2 py-1.5 bg-transparent text-[13.5px] text-[#f6f5fc] placeholder-[#9d9cb0] focus:outline-none disabled:opacity-40"
         />
 
-        {/* Microphone Voice Note Record Button */}
+        {/* Voice Note Record Button */}
         <button
           type="button"
           disabled={!isAdmitted || screenRecState !== 'idle'}
           aria-label={voiceRecording ? 'Ses Kaydını Durdur' : 'Ses Kaydı Başlat'}
           onClick={handleToggleVoiceRecord}
-          className={`p-2.5 rounded-xl border transition cursor-pointer disabled:opacity-40 ${
+          className={`p-2 rounded-lg transition cursor-pointer disabled:opacity-40 ${
             voiceRecording
-              ? 'bg-rose-500/25 border-rose-400 text-rose-200 animate-pulse'
-              : 'bg-[#111625] border-white/10 text-slate-300 hover:bg-white/10 hover:text-emerald-300'
+              ? 'bg-[#ff5775]/25 text-[#ff8b9c]'
+              : 'text-[#c2c1d1] hover:bg-[#282835] hover:text-[#4ad9a0]'
           }`}
           title={voiceRecording ? 'Ses Kaydını Durdur' : 'Mikrofon ile Ses Kaydı'}
         >
@@ -894,26 +956,26 @@ export function ChatPanel() {
         <button
           type="submit"
           disabled={!isAdmitted || (!text.trim() && !pendingMedia) || sendingMedia}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 disabled:opacity-40 cursor-pointer hover:brightness-110"
+          className="hypo-btn hypo-btn--primary min-h-[34px] px-3.5 text-xs"
         >
-          <Send className="w-4 h-4" />
+          <Send className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">{pick('Send', 'Gönder')}</span>
         </button>
       </form>
 
-      {/* Capture Source Picker Modal (for Screenshot / Screen Video Recording) */}
+      {/* Capture Source Picker Modal */}
       {capturePickerMode && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl max-h-[80vh] rounded-2xl bg-[#101420] border border-cyan-400/35 shadow-2xl flex flex-col overflow-hidden">
-            <div className="px-5 py-3 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
+        <div className="fixed inset-0 z-50 bg-[#05050a]/80 backdrop-blur-[7px] flex items-center justify-center p-4">
+          <div className="hypo-modal-surface w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#f6f5fc]">
                 {capturePickerMode === 'screenshot' ? (
                   <>
-                    <Camera className="w-4 h-4 text-emerald-400" /> Ekran Görüntüsü Al — Kaynak Seç
+                    <Camera className="w-4 h-4 text-[#4ad9a0]" /> Ekran Görüntüsü Al — Kaynak Seç
                   </>
                 ) : (
                   <>
-                    <Video className="w-4 h-4 text-violet-400" /> Ekran Videosu Kaydet — Kaynak Seç
+                    <Video className="w-4 h-4 text-[var(--accent)]" /> Ekran Videosu Kaydet — Kaynak Seç
                   </>
                 )}
               </div>
@@ -924,30 +986,28 @@ export function ChatPanel() {
                     refreshMonitors();
                     refreshWindows();
                   }}
-                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer"
+                  className="hypo-icon-btn"
+                  title="Yenile"
                 >
                   <RefreshCw className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setCapturePickerMode(null)}
-                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer"
+                  className="hypo-icon-btn"
+                  title="Kapat"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="px-5 pt-3 flex items-center justify-between gap-2">
-              <div className="flex gap-2">
+            <div className="px-5 pt-3.5 flex items-center justify-between gap-2">
+              <div className="hypo-segmented">
                 <button
                   type="button"
                   onClick={() => setCapturePickerTab('screens')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    capturePickerTab === 'screens'
-                      ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50'
-                      : 'bg-white/5 text-slate-400 hover:text-white'
-                  }`}
+                  className={`hypo-segmented__btn ${capturePickerTab === 'screens' ? 'is-active' : ''}`}
                 >
                   Ekranlar ({monitors.length})
                 </button>
@@ -957,23 +1017,19 @@ export function ChatPanel() {
                     setCapturePickerTab('windows');
                     refreshWindows();
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    capturePickerTab === 'windows'
-                      ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50'
-                      : 'bg-white/5 text-slate-400 hover:text-white'
-                  }`}
+                  className={`hypo-segmented__btn ${capturePickerTab === 'windows' ? 'is-active' : ''}`}
                 >
                   Pencereler ({capturableWindows.length})
                 </button>
               </div>
 
               {capturePickerMode === 'video' && (
-                <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-[#c2c1d1] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={recordIncludeMic}
                     onChange={(e) => setRecordIncludeMic(e.target.checked)}
-                    className="accent-violet-400"
+                    className="accent-[#956cfa]"
                   />
                   Mikrofon Sesi Ekle
                 </label>
@@ -990,25 +1046,25 @@ export function ChatPanel() {
                       onClick={() =>
                         handleCaptureSourceChosen({ kind: 'monitor', monitorId: m.id, label: m.name })
                       }
-                      className="p-3.5 rounded-xl bg-[#090B12] border border-white/10 hover:border-cyan-400/60 text-left space-y-1.5 cursor-pointer"
+                      className="p-3.5 rounded-xl bg-[#1d1d28] border border-white/[0.08] hover:border-[var(--accent)]/60 text-left space-y-1.5 transition cursor-pointer"
                     >
                       <div className="flex items-center justify-between">
-                        <Monitor className="w-5 h-5 text-cyan-400" />
+                        <Monitor className="w-5 h-5 text-[var(--accent)]" />
                         {m.is_primary && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] font-bold">
                             Birincil
                           </span>
                         )}
                       </div>
-                      <div className="text-xs font-bold text-white truncate">{m.name}</div>
-                      <div className="text-[11px] font-mono text-slate-400">
+                      <div className="text-xs font-bold text-[#f6f5fc] truncate">{m.name}</div>
+                      <div className="text-[11px] font-mono text-[#9d9cb0]">
                         {m.rect.width}×{m.rect.height}
                       </div>
                     </button>
                   ))}
                 </div>
               ) : capturableWindows.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-500">Açık pencere yok</div>
+                <div className="py-12 text-center text-xs text-[#9d9cb0]">Açık pencere yok</div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {capturableWindows.map((w) => (
@@ -1018,16 +1074,16 @@ export function ChatPanel() {
                       onClick={() =>
                         handleCaptureSourceChosen({ kind: 'window', hwnd: w.hwnd, label: w.title })
                       }
-                      className="p-2 rounded-xl bg-[#090B12] border border-white/10 hover:border-cyan-400/60 text-left space-y-1.5 cursor-pointer"
+                      className="p-2.5 rounded-xl bg-[#1d1d28] border border-white/[0.08] hover:border-[var(--accent)]/60 text-left space-y-1.5 transition cursor-pointer"
                     >
                       <div className="aspect-video w-full rounded-lg bg-black overflow-hidden flex items-center justify-center border border-white/8">
                         {w.thumbnail_data_url ? (
                           <img src={w.thumbnail_data_url} alt={w.title} className="w-full h-full object-contain" />
                         ) : (
-                          <AppWindow className="w-6 h-6 text-slate-600" />
+                          <AppWindow className="w-6 h-6 text-[#9d9cb0]" />
                         )}
                       </div>
-                      <div className="text-xs font-bold text-white truncate">{w.title}</div>
+                      <div className="text-xs font-bold text-[#f6f5fc] truncate">{w.title}</div>
                     </button>
                   ))}
                 </div>
@@ -1041,18 +1097,18 @@ export function ChatPanel() {
       {lightboxImage && (
         <div
           onClick={() => setLightboxImage(null)}
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-6"
+          className="fixed inset-0 z-50 bg-[#05050a]/90 backdrop-blur-md flex flex-col items-center justify-center p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="max-w-[92vw] max-h-[88vh] flex flex-col items-center gap-3"
           >
             <div className="w-full flex items-center justify-between gap-4">
-              <span className="text-xs font-bold text-slate-200 truncate">{lightboxImage.filename}</span>
+              <span className="text-xs font-bold text-[#f6f5fc] truncate">{lightboxImage.filename}</span>
               <button
                 type="button"
                 onClick={() => setLightboxImage(null)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="hypo-icon-btn !bg-[#282835] !text-white"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1114,7 +1170,7 @@ function ChatAttachmentCard({
           <button
             type="button"
             onClick={() => onOpenImage(imageSrc, att.filename)}
-            className="block rounded-xl overflow-hidden border border-white/15 bg-black/50 cursor-zoom-in"
+            className="block rounded-xl overflow-hidden border border-white/12 bg-black/50 cursor-zoom-in"
           >
             <img
               src={imageSrc}
@@ -1141,12 +1197,12 @@ function ChatAttachmentCard({
     return (
       <div
         data-testid={`chat-att-audio-${messageId}`}
-        className="w-72 max-w-full p-2.5 rounded-xl bg-black/35 border border-white/10 space-y-2"
+        className="w-72 max-w-full p-2.5 rounded-xl bg-[#101016]/75 border border-white/10 space-y-2"
       >
         <div className="flex items-center gap-2 text-xs">
-          <Volume2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span className="text-slate-100 font-semibold truncate flex-1">{att.filename}</span>
-          <span className="text-[10px] font-mono text-slate-400 shrink-0">
+          <Volume2 className="w-4 h-4 text-[#4ad9a0] shrink-0" />
+          <span className="text-[#f6f5fc] font-semibold truncate flex-1">{att.filename}</span>
+          <span className="text-[10.5px] font-mono text-[#9d9cb0] shrink-0">
             {att.durationSec ? formatDuration(att.durationSec) : formatBytes(att.size)}
           </span>
         </div>
@@ -1173,7 +1229,7 @@ function ChatAttachmentCard({
     return (
       <div data-testid={`chat-att-video-${messageId}`} className="w-80 max-w-full space-y-1.5">
         {videoPlaying && canPlayNow ? (
-          <div className="relative rounded-xl overflow-hidden border border-cyan-400/40 bg-black">
+          <div className="relative rounded-xl overflow-hidden border border-[var(--accent-border)] bg-black">
             <video
               ref={videoRef}
               src={playableUrl}
@@ -1201,7 +1257,7 @@ function ChatAttachmentCard({
                   setVideoPlaying(false);
                 }}
                 aria-label="Videoyu Kapat"
-                className="p-1.5 rounded-lg bg-black/75 hover:bg-red-600 text-white cursor-pointer"
+                className="p-1.5 rounded-lg bg-black/75 hover:bg-[#d73851] text-white cursor-pointer"
                 title="Videoyu Kapat"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1213,8 +1269,8 @@ function ChatAttachmentCard({
             onClick={() => {
               if (canPlayNow) setVideoPlaying(true);
             }}
-            className={`relative aspect-video w-full rounded-xl overflow-hidden border border-white/15 bg-black flex items-center justify-center group ${
-              canPlayNow ? 'cursor-pointer hover:border-cyan-400/60' : ''
+            className={`relative aspect-video w-full rounded-xl overflow-hidden border border-white/12 bg-black flex items-center justify-center group ${
+              canPlayNow ? 'cursor-pointer hover:border-[var(--accent)]/60' : ''
             }`}
           >
             {att.thumbnailDataUrl ? (
@@ -1224,19 +1280,19 @@ function ChatAttachmentCard({
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition"
               />
             ) : (
-              <Video className="w-10 h-10 text-slate-500" />
+              <Video className="w-10 h-10 text-[#9d9cb0]" />
             )}
             <div className="absolute inset-0 bg-black/35 flex flex-col items-center justify-center gap-1.5">
               {canPlayNow ? (
-                <div className="w-12 h-12 rounded-full bg-cyan-500/90 group-hover:bg-cyan-400 text-slate-950 flex items-center justify-center shadow-xl transition">
-                  <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
+                <div className="w-12 h-12 rounded-full bg-[var(--accent-btn)] group-hover:bg-[var(--accent-btn-hover)] text-white flex items-center justify-center shadow-xl transition">
+                  <Play className="w-5 h-5 fill-white ml-0.5" />
                 </div>
               ) : needsReceiverApproval ? (
-                <span className="px-2.5 py-1 rounded-full bg-amber-500/90 text-slate-950 text-[11px] font-extrabold">
+                <span className="px-2.5 py-1 rounded-full bg-[#f9be5f] text-[#101016] text-[11px] font-extrabold">
                   100 MB Üzeri · Onay Gerekli
                 </span>
               ) : (
-                <span className="px-2.5 py-1 rounded-full bg-black/75 text-cyan-200 text-[11px] font-bold">
+                <span className="px-2.5 py-1 rounded-full bg-black/75 text-[var(--hypo-accent-text)] text-[11px] font-bold">
                   Aktarılıyor %{att.progressPct ?? 0}
                 </span>
               )}
@@ -1268,15 +1324,15 @@ function ChatAttachmentCard({
   return (
     <div
       data-testid={`chat-att-file-${messageId}`}
-      className="w-72 max-w-full p-2.5 rounded-xl bg-black/35 border border-white/10 space-y-2"
+      className="w-72 max-w-full p-2.5 rounded-xl bg-[#101016]/75 border border-white/10 space-y-2"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="p-2 rounded-lg bg-cyan-500/15 text-cyan-300 shrink-0">
+        <div className="p-2 rounded-lg bg-[var(--purple-dim)] text-[var(--accent)] shrink-0">
           <FileIcon className="w-4 h-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold text-white truncate">{att.filename}</div>
-          <div className="text-[10px] text-slate-400 font-mono">{formatBytes(att.size)}</div>
+          <div className="text-xs font-bold text-[#f6f5fc] truncate">{att.filename}</div>
+          <div className="text-[10.5px] text-[#9d9cb0] font-mono">{formatBytes(att.size)}</div>
         </div>
       </div>
 
@@ -1313,21 +1369,21 @@ function TransferFooterBar({
   if (needsReceiverApproval) {
     return (
       <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-[10px] text-amber-300 font-semibold">
+        <span className="text-[10.5px] text-[#f9be5f] font-semibold">
           {formatBytes(att.size)} · Onay bekliyor
         </span>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onAccept}
-            className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-[#4ad9a0] hover:bg-[#6ee7b7] text-[#0c1210] font-bold text-[11px] flex items-center gap-1 cursor-pointer"
           >
             <Check className="w-3 h-3" /> Kabul Et
           </button>
           <button
             type="button"
             onClick={onReject}
-            className="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-200 font-semibold text-[11px] cursor-pointer"
+            className="px-2 py-1 rounded-lg bg-[#ff5775]/20 hover:bg-[#ff5775]/35 text-[#ffadb9] font-semibold text-[11px] cursor-pointer"
           >
             Reddet
           </button>
@@ -1339,19 +1395,17 @@ function TransferFooterBar({
   if (status === 'transferring') {
     return (
       <div className="space-y-1">
-        <div className="flex items-center justify-between text-[10px] text-slate-300 font-mono">
-          <span>{isSelf ? 'Gönderiliyor...' : 'İndiriliyor...'} %{att.progressPct ?? 0}</span>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="text-red-300 hover:text-red-200 cursor-pointer"
-          >
+        <div className="flex items-center justify-between text-[10.5px] text-[#c2c1d1] font-mono">
+          <span>
+            {isSelf ? 'Gönderiliyor...' : 'İndiriliyor...'} %{att.progressPct ?? 0}
+          </span>
+          <button type="button" onClick={onCancel} className="text-[#ff8b9c] hover:underline cursor-pointer">
             İptal
           </button>
         </div>
         <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all"
+            className="h-full bg-gradient-to-r from-[#7956fd] to-[#b599ff] transition-all"
             style={{ width: `${att.progressPct ?? 0}%` }}
           />
         </div>
@@ -1361,9 +1415,9 @@ function TransferFooterBar({
 
   if (status === 'pending_accept' && isSelf) {
     return (
-      <div className="flex items-center justify-between text-[10px] text-amber-300">
+      <div className="flex items-center justify-between text-[10.5px] text-[#f9be5f]">
         <span>Alıcı onayı bekleniyor ({formatBytes(att.size)})</span>
-        <button type="button" onClick={onCancel} className="text-red-300 hover:underline cursor-pointer">
+        <button type="button" onClick={onCancel} className="text-[#ff8b9c] hover:underline cursor-pointer">
           İptal
         </button>
       </div>
@@ -1372,7 +1426,7 @@ function TransferFooterBar({
 
   if (status === 'rejected' || status === 'cancelled' || status === 'error') {
     return (
-      <div className="text-[10px] text-red-300 font-semibold">
+      <div className="text-[10.5px] text-[#ff8b9c] font-semibold">
         {status === 'rejected' ? 'Reddedildi' : status === 'cancelled' ? 'İptal edildi' : 'Aktarım hatası'}
       </div>
     );
@@ -1381,12 +1435,12 @@ function TransferFooterBar({
   // Completed / Ready
   if (att.savedPath && isTauriEnv()) {
     return (
-      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+      <div className="flex items-center justify-between gap-2 text-[10.5px] text-[#9d9cb0]">
         <span className="truncate">{formatBytes(att.size)}</span>
         <button
           type="button"
           onClick={() => fileRevealInExplorer(att.savedPath!).catch(() => {})}
-          className="px-2 py-0.5 rounded-md bg-white/8 hover:bg-cyan-500/20 text-cyan-200 font-semibold flex items-center gap-1 cursor-pointer shrink-0"
+          className="px-2 py-0.5 rounded-md bg-[#282835] hover:bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] font-semibold flex items-center gap-1 cursor-pointer shrink-0"
         >
           <FolderOpen className="w-3 h-3" /> Klasörü Aç
         </button>
@@ -1400,7 +1454,7 @@ function TransferFooterBar({
         <a
           href={att.localUrl}
           download={att.filename}
-          className="px-2 py-0.5 rounded-md bg-white/8 hover:bg-cyan-500/20 text-cyan-200 text-[10px] font-semibold flex items-center gap-1"
+          className="px-2 py-0.5 rounded-md bg-[#282835] hover:bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] text-[10.5px] font-semibold flex items-center gap-1"
         >
           <Download className="w-3 h-3" /> İndir
         </a>

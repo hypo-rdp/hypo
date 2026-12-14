@@ -441,7 +441,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     use_native_d3d11_presenter: false,
   },
   ui: {
-    accent_theme: 'cyan',
+    accent_theme: 'violet',
     density: 'comfortable',
     font_scale: 100,
     sidebar_position: 'left',

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   Clock,
   Copy,
   Eye,
@@ -8,29 +9,47 @@ import {
   HeadphoneOff,
   Headphones,
   KeyRound,
+  Keyboard,
   Lock,
   LogOut,
   Mic,
   MicOff,
   Monitor,
-  PlugZap,
+  Pencil,
+  Radio,
   RefreshCw,
+  Settings,
   Shield,
   Sliders,
   UserCheck,
   Users,
   Volume2,
   X,
+  Zap,
 } from 'lucide-react';
-import type { SignalingStrategy } from '../bridge/tauri';
+import { type HotkeyBinding, type SignalingStrategy, isTauriEnv } from '../bridge/tauri';
 import { useI18n } from '../i18n/translations';
 import { trysteroEngine } from '../net/trysteroEngine';
 import { useAppStore } from '../store/useAppStore';
 import { assignRoomUserColors } from '../utils/userColor';
 
-const MIN_SIDEBAR_WIDTH = 200;
+const MIN_SIDEBAR_WIDTH = 220;
 const MAX_SIDEBAR_WIDTH = 480;
-const DEFAULT_SIDEBAR_WIDTH = 256;
+const DEFAULT_SIDEBAR_WIDTH = 268;
+
+function getInitials(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return 'HY';
+  const parts = trimmed.split(/\s+/);
+  return parts.length >= 2
+    ? `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase()
+    : trimmed.slice(0, 2).toUpperCase();
+}
+
+function formatKeyShort(binding: HotkeyBinding): string {
+  const cleanCode = binding.code.replace(/^(Key|Digit)/, '');
+  return [...binding.modifiers, cleanCode].join(' + ');
+}
 
 export function Sidebar({
   isMobileDrawer = false,
@@ -85,6 +104,7 @@ export function Sidebar({
   const [passInput, setPassInput] = useState(settings.room_password || '');
   const [stratInput, setStratInput] = useState<SignalingStrategy>(settings.signaling_strategy || 'nostr');
   const [expandedPeer, setExpandedPeer] = useState<string | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(() => !isMobileDrawer);
   const syncedSavedFormRef = useRef(false);
   const userEditedFormRef = useRef(false);
 
@@ -153,480 +173,646 @@ export function Sidebar({
   const selfId = trysteroEngine.selfId;
   const roomColors = assignRoomUserColors([selfId, ...peerList.map((p) => p.id)]);
   const selfTheme = roomColors[selfId];
+  const participantCount = connected && admissionState === 'admitted' ? peerList.length + 1 : 0;
 
   const handleCopyInvite = () => {
     const info = `${pick('Room', 'Oda')}: ${roomId}${passInput ? ` | ${pick('Password', 'Şifre')}: ${passInput}` : ''} | ${activeStrategy.toUpperCase()}`;
     navigator.clipboard.writeText(info).then(() => showToast(pick('Copied', 'Kopyalandı')));
   };
 
+  const handleConnectSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void joinRoom(roomInput, passInput, stratInput);
+  };
+
+  const toggleVoiceInputMode = () => {
+    const nextMode = settings.audio.input_mode === 'ptt' ? 'vad' : 'ptt';
+    patchSettings({ audio: { input_mode: nextMode } }).catch(() => {});
+  };
+
+  const voiceModeLabel =
+    settings.audio.input_mode === 'ptt'
+      ? `${t('sidebar.pttHold')} · ${formatKeyShort(settings.hotkeys.ptt)}`
+      : pick('Voice activity', 'Otomatik ses algılama');
+
   return (
     <aside
       data-testid="participants-sidebar"
-      style={{ width: isMobileDrawer ? '272px' : `${width}px` }}
-      className={`relative shrink-0 flex flex-col bg-[#0D111C] h-full ${
-        isRight ? 'border-l border-white/8' : 'border-r border-white/8'
+      style={{ width: isMobileDrawer ? '276px' : `${width}px` }}
+      className={`relative shrink-0 flex flex-col bg-[#16161f] h-full ${
+        isRight ? 'border-l border-white/[0.075]' : 'border-r border-white/[0.075]'
       } ${resizing ? 'select-none' : ''}`}
     >
-      {/* Connection Card */}
-      <div className="p-3 border-b border-white/8">
-        {!connected ? (
-          <div className="space-y-2">
-            <input
-              value={roomInput}
-              onChange={(e) => {
-                userEditedFormRef.current = true;
-                setRoomInput(e.target.value);
-              }}
-              placeholder={t('sidebar.roomName')}
-              className="w-full px-3 py-2 text-xs rounded-lg bg-[#090B12] border border-white/10 focus:border-cyan-400/60 focus:outline-none text-white placeholder-slate-500"
-            />
-            <input
-              type="password"
-              value={passInput}
-              onChange={(e) => {
-                userEditedFormRef.current = true;
-                setPassInput(e.target.value);
-              }}
-              placeholder={t('sidebar.roomPassword')}
-              className="w-full px-3 py-2 text-xs rounded-lg bg-[#090B12] border border-white/10 focus:border-cyan-400/60 focus:outline-none text-white placeholder-slate-500"
-            />
-
-            <div className="flex items-center gap-1">
-              {(['nostr', 'mqtt', 'torrent'] as SignalingStrategy[]).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => {
-                    userEditedFormRef.current = true;
-                    setStratInput(s);
-                  }}
-                  className={`flex-1 py-1 rounded-md text-[10px] font-bold uppercase transition cursor-pointer ${
-                    stratInput === s
-                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50'
-                      : 'bg-white/5 text-slate-400 border border-transparent hover:bg-white/10'
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-
-            <button
-              onClick={() => {
-                void joinRoom(roomInput, passInput, stratInput);
-              }}
-              className="w-full py-2 rounded-lg bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 hover:brightness-110 transition cursor-pointer"
-            >
-              <PlugZap className="w-3.5 h-3.5" />
-              {t('sidebar.connect')}
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div
-                className={`text-[10px] font-bold flex items-center gap-1 ${
-                  admissionState === 'admitted' ? 'text-emerald-400' : 'text-amber-300'
-                }`}
-              >
-                {admissionState === 'admitted' ? (
-                  <>
-                    <span>{activeStrategy.toUpperCase()}</span>
-                    {connectionRoute !== 'none' && (
-                      <span
-                        data-testid="connection-route-badge"
-                        className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold border ${
-                          connectionRoute === 'lan'
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
-                            : connectionRoute === 'p2p'
-                              ? 'bg-cyan-500/15 text-cyan-300 border-cyan-400/35'
-                              : 'bg-amber-500/15 text-amber-300 border-amber-400/35'
-                        }`}
-                        title={
-                          connectionRoute === 'lan'
-                            ? 'Aynı yerel ağ (LAN) üzerinden %100 doğrudan bağlantı'
-                            : connectionRoute === 'p2p'
-                              ? 'İnternet üzerinden %100 doğrudan P2P bağlantı (TURN yok)'
-                              : 'Özel TURN aktarma sunucusu üzerinden uçtan uca şifreli'
-                        }
-                      >
-                        {connectionRoute === 'lan'
-                          ? 'LAN'
-                          : connectionRoute === 'p2p'
-                            ? 'P2P'
-                            : 'TURN'}
-                      </span>
-                    )}
-                  </>
-                ) : admissionState === 'pending_approval' ? (
-                  <>
-                    <Clock className="w-3 h-3" /> {pick('WAITING APPROVAL', 'ONAY BEKLİYOR')}
-                  </>
-                ) : (
-                  <>
-                    <Lock className="w-3 h-3" /> {pick('VERIFYING', 'DOĞRULANIYOR')}
-                  </>
-                )}
-              </div>
-              <div className="text-sm font-bold text-white truncate">#{roomId}</div>
-              <div className="text-[10px] text-slate-500 font-mono">{selfVirtualIp}</div>
-            </div>
-            <div className="flex gap-1 shrink-0">
-              <button
-                onClick={handleCopyInvite}
-                className="p-1.5 rounded-lg bg-white/5 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 transition cursor-pointer"
-                title={t('sidebar.copyRoom')}
-              >
-                <Copy className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => leaveRoom()}
-                className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 transition cursor-pointer"
-                title={t('sidebar.leave')}
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Peers List + Pending Approvals Below Participants */}
-      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
-        <div className="flex items-center justify-between px-1 pb-0.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Users className="w-3 h-3" />
-            {t('sidebar.peers')} ({connected && admissionState === 'admitted' ? peerList.length + 1 : 0})
+      {/* Top Scrollable Area: Room Connection + Participants + Pending Approvals */}
+      <div className="flex-1 overflow-y-auto px-3.5 pb-4">
+        <div className="hypo-panel-heading">
+          <span className="flex items-center gap-2">
+            <Volume2 className="w-4 h-4 text-[#9d9cb0]" />
+            <span>
+              {connected
+                ? pick('Voice room', 'Ses odası')
+                : pick('Room connection', 'Oda bağlantısı')}
+            </span>
           </span>
+          <span className="hypo-panel-heading__count">{participantCount}</span>
         </div>
 
-        {connected && admissionState === 'admitted' && (
-          <div
-            className={`px-2.5 py-2 rounded-xl bg-[#141928] border transition ${
-              speaking ? 'border-emerald-400/70' : 'border-white/5'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
+        {/* Room Connection Form OR Active Room Banner */}
+        {!connected ? (
+          <form onSubmit={handleConnectSubmit} className="space-y-2.5 pt-1">
+            <div className="flex flex-col items-center text-center gap-2.5 py-2">
+              <div className="channel-symbol">
+                <Radio className="w-6 h-6" />
+              </div>
+              <p className="text-xs text-[#9d9cb0] leading-relaxed max-w-[205px] m-0">
+                {pick(
+                  'Enter a room name and optional password to connect with your team.',
+                  'Ekibinle buluşmak için oda adını ve şifreni girerek bağlan.',
+                )}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <input
+                value={roomInput}
+                onChange={(e) => {
+                  userEditedFormRef.current = true;
+                  setRoomInput(e.target.value);
+                }}
+                placeholder={t('sidebar.roomName')}
+                className="hypo-input w-full h-9 text-xs"
+              />
+              <input
+                type="password"
+                value={passInput}
+                onChange={(e) => {
+                  userEditedFormRef.current = true;
+                  setPassInput(e.target.value);
+                }}
+                placeholder={t('sidebar.roomPassword')}
+                className="hypo-input w-full h-9 text-xs"
+              />
+
+              <div className="hypo-segmented w-full">
+                {(['nostr', 'mqtt', 'torrent'] as SignalingStrategy[]).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => {
+                      userEditedFormRef.current = true;
+                      setStratInput(s);
+                    }}
+                    className={`hypo-segmented__btn flex-1 uppercase text-[10.5px] ${
+                      stratInput === s ? 'is-active' : ''
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+
+              <button type="submit" className="hypo-btn hypo-btn--outline w-full">
+                <Zap className="w-3.5 h-3.5" />
+                {t('sidebar.connect')}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="space-y-3">
+            {/* Active Room Pill Card */}
+            <div className="p-2.5 rounded-[10px] bg-[var(--purple-dim)] border border-[var(--accent-border)] flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <div
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: muted ? '#EF4444' : selfTheme.hex }}
-                />
-                <span className="text-xs font-semibold truncate" style={{ color: selfTheme.text }}>
-                  {settings.nickname}
-                </span>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 shrink-0">
-                  {t('sidebar.you')}
-                </span>
+                  className={`text-[10px] font-bold flex items-center gap-1.5 tracking-wide ${
+                    admissionState === 'admitted' ? 'text-[#4ad9a0]' : 'text-[#f9be5f]'
+                  }`}
+                >
+                  {admissionState === 'admitted' ? (
+                    <>
+                      <span>{activeStrategy.toUpperCase()}</span>
+                      {connectionRoute !== 'none' && (
+                        <span
+                          data-testid="connection-route-badge"
+                          className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold border ${
+                            connectionRoute === 'lan'
+                              ? 'bg-[#4ad9a0]/15 text-[#4ad9a0] border-[#4ad9a0]/35'
+                              : connectionRoute === 'p2p'
+                                ? 'bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] border-[var(--accent-border)]'
+                                : 'bg-[#f9be5f]/15 text-[#f9be5f] border-[#f9be5f]/35'
+                          }`}
+                          title={
+                            connectionRoute === 'lan'
+                              ? pick('100% direct local network (LAN) connection', 'Aynı yerel ağ (LAN) üzerinden %100 doğrudan bağlantı')
+                              : connectionRoute === 'p2p'
+                                ? pick('100% direct internet P2P connection (no TURN)', 'İnternet üzerinden %100 doğrudan P2P bağlantı (TURN yok)')
+                                : pick('End-to-end encrypted via custom TURN relay', 'Özel TURN aktarma sunucusu üzerinden uçtan uca şifreli')
+                          }
+                        >
+                          {connectionRoute === 'lan'
+                            ? 'LAN'
+                            : connectionRoute === 'p2p'
+                              ? 'P2P'
+                              : 'TURN'}
+                        </span>
+                      )}
+                    </>
+                  ) : admissionState === 'pending_approval' ? (
+                    <>
+                      <Clock className="w-3 h-3" /> {pick('WAITING APPROVAL', 'ONAY BEKLİYOR')}
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-3 h-3" /> {pick('VERIFYING', 'DOĞRULANIYOR')}
+                    </>
+                  )}
+                </div>
+                <div className="text-sm font-bold text-[#f6f5fc] truncate">#{roomId}</div>
+                <div className="text-[10.5px] text-[#9d9cb0] font-mono tabular-nums">{selfVirtualIp}</div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                {sharingScreen && (
-                  <span
-                    className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-400/40 flex items-center gap-1"
-                    title={pick('Broadcasting', 'Yayın yapıyorsun')}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.9)]" />
-                    {pick('LIVE', 'CANLI')}
-                  </span>
-                )}
-                {!sharingScreen && watchingPeerId && (
-                  <span
-                    className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center gap-0.5"
-                    title={pick('Watching stream', 'Yayını izliyorsun')}
-                  >
-                    <Eye className="w-2.5 h-2.5" /> {pick('Watching', 'İzliyor')}
-                  </span>
-                )}
-                {pttActive && (
-                  <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-500/20 text-amber-300">
-                    PTT
-                  </span>
-                )}
+                <button
+                  type="button"
+                  onClick={handleCopyInvite}
+                  className="hypo-icon-btn"
+                  title={t('sidebar.copyRoom')}
+                  aria-label={t('sidebar.copyRoom')}
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => leaveRoom()}
+                  className="hypo-icon-btn !text-[#ff8b9c] hover:!bg-[#ff5775]/20"
+                  title={t('sidebar.leave')}
+                  aria-label={t('sidebar.leave')}
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
-          </div>
-        )}
 
-        {peerList.map((peer) => {
-          const pTheme = roomColors[peer.id] ?? roomColors[selfId];
-          const isWatchingOurStream = streamViewers.includes(peer.id);
-          const isWatchingAnyStream =
-            isWatchingOurStream ||
-            Boolean(peer.watchingPeerId) ||
-            (sharingScreen && peer.watchingPeerId === trysteroEngine.selfId);
-          const isRdpActive = rdpControllingPeerId === peer.id;
-          const isRdpPending = rdpControlPendingFor === peer.id;
+            {/* Participants Header */}
+            <div className="flex items-center justify-between px-0.5 pt-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9d9cb0] flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5" />
+                {t('sidebar.peers')} ({participantCount})
+              </span>
+            </div>
 
-          return (
-            <div
-              key={peer.id}
-              className={`px-2.5 py-2 rounded-xl bg-[#141928] border transition ${
-                peer.speaking
-                  ? 'border-cyan-400/70'
-                  : isWatchingAnyStream
-                    ? 'border-cyan-500/35'
-                    : 'border-white/5'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-1.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div
-                    className={`w-2 h-2 rounded-full shrink-0 ${peer.speaking ? 'ring-2 ring-cyan-400/60' : ''}`}
-                    style={{ backgroundColor: peer.muted ? '#EF4444' : pTheme.hex }}
-                  />
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium truncate flex items-center gap-1" style={{ color: pTheme.text }}>
-                      <span className="truncate">{peer.nickname}</span>
-                      {peer.sharingScreen && (
+            {/* Participant Cards */}
+            <div className="space-y-1.5">
+              {admissionState === 'admitted' && (
+                <div
+                  className={`px-2.5 py-2 rounded-[10px] bg-[#1d1d28] border transition ${
+                    speaking ? 'border-[#4ad9a0]/75' : 'border-white/[0.075]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`hypo-avatar hypo-avatar--sm ${speaking && !muted ? 'is-speaking' : ''}`}
+                      >
+                        {getInitials(settings.nickname)}
+                      </span>
+                      <div className="min-w-0 flex items-center gap-1.5">
                         <span
-                          className="text-[9px] font-extrabold px-1 py-0.2 rounded bg-red-500/20 text-red-300 border border-red-400/40 shrink-0"
-                          title={pick('Live screen share', 'Yayın yapıyor')}
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: muted ? '#ff6d85' : selfTheme.hex }}
+                        />
+                        <span className="text-xs font-semibold truncate" style={{ color: selfTheme.text }}>
+                          {settings.nickname}
+                        </span>
+                        <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] shrink-0">
+                          {t('sidebar.you')}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {sharingScreen && (
+                        <span
+                          className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-[#ff5775]/20 text-[#ffadb9] border border-[#ff6d85]/40 flex items-center gap-1"
+                          title={pick('Broadcasting', 'Yayın yapıyorsun')}
                         >
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#ff6d85]" />
                           {pick('LIVE', 'CANLI')}
                         </span>
                       )}
-                      {isWatchingAnyStream && (
+                      {!sharingScreen && watchingPeerId && (
                         <span
-                          data-testid={`peer-watching-${peer.id}`}
-                          className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shrink-0"
-                          title={pick('Watching stream', 'Yayını izliyor')}
+                          className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] border border-[var(--accent-border)] flex items-center gap-0.5"
+                          title={pick('Watching stream', 'Yayını izliyorsun')}
                         >
-                          <Eye className="w-2.5 h-2.5" />
-                          {pick('Watching', 'İzliyor')}
+                          <Eye className="w-2.5 h-2.5" /> {pick('Watching', 'İzliyor')}
+                        </span>
+                      )}
+                      {pttActive && (
+                        <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#f9be5f]/20 text-[#f9be5f]">
+                          PTT
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
+              )}
 
-                {/* Right-of-Name Quick Actions: RDP Icon, 2FA Icon, Watch Stream Icon, Audio Mixer */}
-                <div className="flex items-center gap-0.5 shrink-0">
-                  <button
-                    disabled={isRdpActive || isRdpPending}
-                    onClick={() => {
-                      void requestRdpControl(peer.id);
-                      setActiveTab('stage');
-                      onCloseDrawer?.();
-                    }}
-                    aria-label={`${t('sidebar.requestRdp')} — ${peer.nickname}`}
-                    className={`p-1 rounded transition cursor-pointer disabled:opacity-70 ${
-                      isRdpActive
-                        ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40'
-                        : isRdpPending
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
-                          : 'text-cyan-300/80 hover:bg-cyan-500/20 hover:text-cyan-200'
+              {peerList.map((peer) => {
+                const pTheme = roomColors[peer.id] ?? roomColors[selfId];
+                const isWatchingOurStream = streamViewers.includes(peer.id);
+                const isWatchingAnyStream =
+                  isWatchingOurStream ||
+                  Boolean(peer.watchingPeerId) ||
+                  (sharingScreen && peer.watchingPeerId === trysteroEngine.selfId);
+                const isRdpActive = rdpControllingPeerId === peer.id;
+                const isRdpPending = rdpControlPendingFor === peer.id;
+                const isOpen = expandedPeer === peer.id;
+
+                return (
+                  <div
+                    key={peer.id}
+                    className={`px-2.5 py-2 rounded-[10px] bg-[#1d1d28] border transition ${
+                      peer.speaking
+                        ? 'border-[#4ad9a0]/75'
+                        : isOpen
+                          ? 'border-[var(--accent-border)]'
+                          : isWatchingAnyStream
+                            ? 'border-[var(--accent-border)]'
+                            : 'border-white/[0.075] hover:border-white/15'
                     }`}
-                    title={
-                      isRdpActive
-                        ? pick('RDP Active', 'RDP Aktif')
-                        : isRdpPending
-                          ? pick('Waiting for RDP Approval...', 'RDP Onayı Bekleniyor...')
-                          : t('sidebar.requestRdp')
-                    }
                   >
-                    <Hand className="w-3.5 h-3.5" />
-                  </button>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`hypo-avatar hypo-avatar--sm ${peer.speaking && !peer.muted ? 'is-speaking' : ''}`}
+                        >
+                          {getInitials(peer.nickname)}
+                        </span>
+                        <div className="min-w-0">
+                          <div
+                            className="text-xs font-medium truncate flex items-center gap-1"
+                            style={{ color: pTheme.text }}
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: peer.muted ? '#ff6d85' : pTheme.hex }}
+                            />
+                            <span className="truncate">{peer.nickname}</span>
+                            {peer.sharingScreen && (
+                              <span
+                                className="text-[9px] font-extrabold px-1 py-0.2 rounded bg-[#ff5775]/20 text-[#ffadb9] border border-[#ff6d85]/40 shrink-0"
+                                title={pick('Live screen share', 'Yayın yapıyor')}
+                              >
+                                {pick('LIVE', 'CANLI')}
+                              </span>
+                            )}
+                            {isWatchingAnyStream && (
+                              <span
+                                data-testid={`peer-watching-${peer.id}`}
+                                className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] border border-[var(--accent-border)] shrink-0"
+                                title={pick('Watching stream', 'Yayını izliyor')}
+                              >
+                                <Eye className="w-2.5 h-2.5" />
+                                {pick('Watching', 'İzliyor')}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
 
-                  {peer.totpEnabled && !isRdpActive && (
-                    <button
-                      onClick={() => {
-                        openTotpRemoteModal(peer.id, 'rdp');
-                        onCloseDrawer?.();
-                      }}
-                      aria-label={`${t('sidebar.totpAccess')} — ${peer.nickname}`}
-                      className="p-1 rounded text-emerald-400 hover:bg-emerald-500/20 transition cursor-pointer"
-                      title={t('sidebar.totpAccess')}
+                      {/* Right-of-Name Quick Actions: RDP, 2FA, Watch Stream, Audio Mixer */}
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isRdpActive || isRdpPending}
+                          onClick={() => {
+                            void requestRdpControl(peer.id);
+                            setActiveTab('stage');
+                            onCloseDrawer?.();
+                          }}
+                          aria-label={`${t('sidebar.requestRdp')} — ${peer.nickname}`}
+                          className={`p-1 rounded-md transition disabled:opacity-70 ${
+                            isRdpActive
+                              ? 'bg-[#4ad9a0]/20 text-[#4ad9a0] border border-[#4ad9a0]/40'
+                              : isRdpPending
+                                ? 'bg-[#f9be5f]/20 text-[#f9be5f] border border-[#f9be5f]/40'
+                                : 'text-[#b09aff]/85 hover:bg-[var(--purple-dim)] hover:text-[#c7b4ff]'
+                          }`}
+                          title={
+                            isRdpActive
+                              ? pick('RDP Active', 'RDP Aktif')
+                              : isRdpPending
+                                ? pick('Waiting for RDP Approval...', 'RDP Onayı Bekleniyor...')
+                                : t('sidebar.requestRdp')
+                          }
+                        >
+                          <Hand className="w-3.5 h-3.5" />
+                        </button>
+
+                        {peer.totpEnabled && !isRdpActive && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              openTotpRemoteModal(peer.id, 'rdp');
+                              onCloseDrawer?.();
+                            }}
+                            aria-label={`${t('sidebar.totpAccess')} — ${peer.nickname}`}
+                            className="p-1 rounded-md text-[#4ad9a0] hover:bg-[#4ad9a0]/15 transition"
+                            title={t('sidebar.totpAccess')}
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
+                        {peer.sharingScreen && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              approveWatchPeer(peer.id);
+                              setActiveTab('stage');
+                              onCloseDrawer?.();
+                            }}
+                            aria-label={`${t('sidebar.watch')} — ${peer.nickname}`}
+                            className={`p-1 rounded-md transition ${
+                              watchingPeerId === peer.id
+                                ? 'bg-[var(--purple-dim)] text-[#f6f5fc] border border-[var(--accent-border)]'
+                                : 'bg-[var(--purple-dim)] text-[var(--accent)] hover:bg-[var(--accent)]/25'
+                            }`}
+                            title={t('sidebar.watch')}
+                          >
+                            <Monitor className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setExpandedPeer(isOpen ? null : peer.id)}
+                          className={`p-1 rounded-md transition ${
+                            isOpen
+                              ? 'bg-[#282835] text-[var(--accent)]'
+                              : 'text-[#9d9cb0] hover:bg-[#282835] hover:text-[#f6f5fc]'
+                          }`}
+                          title={pick('Audio & stereo balance', 'Ses ve stereo dengesi')}
+                        >
+                          <Sliders className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {isOpen && (
+                      <div className="mt-2.5 p-2.5 rounded-lg bg-[#101016] border border-[var(--accent-border)] space-y-2 text-[11px]">
+                        <label className="block">
+                          <div className="flex justify-between text-[#c2c1d1] mb-1">
+                            <span className="flex items-center gap-1">
+                              <Volume2 className="w-3 h-3 text-[var(--accent)]" /> {pick('Volume', 'Ses Seviyesi')}
+                            </span>
+                            <span className="font-semibold tabular-nums">%{Math.round(peer.volume * 100)}</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={2}
+                            step={0.05}
+                            value={peer.volume}
+                            onChange={(e) => setPeerMix(peer.id, parseFloat(e.target.value), peer.pan)}
+                            className="w-full accent-[#956cfa]"
+                          />
+                        </label>
+                        <label className="block">
+                          <div className="flex justify-between text-[#c2c1d1] mb-1">
+                            <span>{pick('Stereo Balance', 'Stereo Dengesi')}</span>
+                            <span className="font-semibold tabular-nums">
+                              {peer.pan === 0
+                                ? pick('Center', 'Merkez')
+                                : peer.pan < 0
+                                  ? `${pick('L', 'Sol')} %${Math.round(-peer.pan * 100)}`
+                                  : `${pick('R', 'Sağ')} %${Math.round(peer.pan * 100)}`}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-1}
+                            max={1}
+                            step={0.05}
+                            value={peer.pan}
+                            onChange={(e) => setPeerMix(peer.id, peer.volume, parseFloat(e.target.value))}
+                            className="w-full accent-[#b09aff]"
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Pending Room Join Approvals — Directly below Participants */}
+              {admissionState === 'admitted' && pendingList.length > 0 && (
+                <div className="pt-2.5 mt-2 border-t border-[#f9be5f]/25 space-y-1.5">
+                  <div className="px-0.5">
+                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#f9be5f] flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5" />
+                      {t('sidebar.pendingApproval')} ({pendingList.length})
+                    </span>
+                  </div>
+
+                  {pendingList.map((req) => (
+                    <div
+                      key={req.peerId}
+                      className="p-2 rounded-[10px] bg-[#f9be5f]/10 border border-[#f9be5f]/35 flex items-center justify-between gap-2"
                     >
-                      <KeyRound className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-
-                  {peer.sharingScreen && (
-                    <button
-                      onClick={() => {
-                        approveWatchPeer(peer.id);
-                        setActiveTab('stage');
-                        onCloseDrawer?.();
-                      }}
-                      aria-label={`${t('sidebar.watch')} — ${peer.nickname}`}
-                      className={`p-1 rounded transition cursor-pointer ${
-                        watchingPeerId === peer.id
-                          ? 'bg-cyan-500/35 text-cyan-100 border border-cyan-400/50'
-                          : 'bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/30'
-                      }`}
-                      title={t('sidebar.watch')}
-                    >
-                      <Monitor className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => setExpandedPeer(expandedPeer === peer.id ? null : peer.id)}
-                    className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-                    title={pick('Audio', 'Ses')}
-                  >
-                    <Sliders className="w-3 h-3" />
-                  </button>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: req.userColor || '#f9be5f' }}
+                        />
+                        <span className="text-xs font-semibold text-[#f6f5fc] truncate">{req.nickname}</span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => approvePendingJoin(req.peerId)}
+                          className="py-1 px-2 rounded-lg bg-[#4ad9a0] hover:bg-[#6ee7b7] text-[#0c1210] font-bold text-[10.5px] flex items-center gap-0.5"
+                        >
+                          <Check className="w-3 h-3" /> {t('incoming.approve')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => rejectPendingJoin(req.peerId)}
+                          className="p-1 rounded-lg bg-[#ff5775]/20 hover:bg-[#ff5775]/35 text-[#ffadb9]"
+                          title={t('incoming.deny')}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
+              )}
 
-              {expandedPeer === peer.id && (
-                <div className="mt-2 pt-2 border-t border-white/10 space-y-2 text-[11px]">
-                  <label className="block">
-                    <div className="flex justify-between text-slate-400 mb-0.5">
-                      <span className="flex items-center gap-1">
-                        <Volume2 className="w-3 h-3" /> Ses
-                      </span>
-                      <span>%{Math.round(peer.volume * 100)}</span>
+              {admissionState === 'admitted' && peerList.length === 0 && pendingList.length === 0 && (
+                <div className="px-2 py-4 space-y-2.5 text-center">
+                  <div className="text-xs text-[#9d9cb0]">
+                    {pick('No other participants yet', 'Odada başka katılımcı yok')}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={p2pRetrying}
+                    onClick={() => retryRoomDiscovery(false)}
+                    className="hypo-btn hypo-btn--sm mx-auto"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${p2pRetrying ? 'animate-spin text-[var(--accent)]' : ''}`} />
+                    {p2pRetrying ? pick('Scanning P2P...', 'P2P Aranıyor...') : t('sidebar.retryP2p')}
+                  </button>
+                  {lastConnectionDiag && (
+                    <div
+                      data-testid="p2p-diag-banner"
+                      className="p-2.5 rounded-xl bg-[#f9be5f]/10 border border-[#f9be5f]/35 text-[10.5px] text-[#fde68a] text-left leading-relaxed space-y-1.5"
+                    >
+                      <div>{lastConnectionDiag}</div>
+                      {lastConnectionDiag.includes('TURN') && (
+                        <button
+                          type="button"
+                          onClick={() => setShowSettings(true, 'network')}
+                          className="text-[10.5px] font-bold text-[var(--accent)] hover:underline"
+                        >
+                          {pick('Settings → Add Custom TURN', 'Ayarlar → Özel TURN Ekle')}
+                        </button>
+                      )}
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={2}
-                      step={0.05}
-                      value={peer.volume}
-                      onChange={(e) => setPeerMix(peer.id, parseFloat(e.target.value), peer.pan)}
-                      className="w-full accent-cyan-400"
-                    />
-                  </label>
-                  <label className="block">
-                    <div className="flex justify-between text-slate-400 mb-0.5">
-                      <span>Stereo</span>
-                      <span>
-                        {peer.pan === 0
-                          ? 'C'
-                          : peer.pan < 0
-                            ? `L${Math.round(-peer.pan * 100)}`
-                            : `R${Math.round(peer.pan * 100)}`}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={-1}
-                      max={1}
-                      step={0.05}
-                      value={peer.pan}
-                      onChange={(e) => setPeerMix(peer.id, peer.volume, parseFloat(e.target.value))}
-                      className="w-full accent-violet-400"
-                    />
-                  </label>
+                  )}
                 </div>
               )}
             </div>
-          );
-        })}
-
-        {/* Pending Room Join Approvals — Listed directly below Participants */}
-        {connected && admissionState === 'admitted' && pendingList.length > 0 && (
-          <div className="pt-2.5 mt-2 border-t border-amber-400/25 space-y-1.5">
-            <div className="px-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                <UserCheck className="w-3 h-3" />
-                {t('sidebar.pendingApproval')} ({pendingList.length})
-              </span>
-            </div>
-
-            {pendingList.map((req) => (
-              <div
-                key={req.peerId}
-                className="p-2 rounded-xl bg-amber-500/10 border border-amber-400/40 flex items-center justify-between gap-2"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <div
-                    className="w-2 h-2 rounded-full shrink-0 shadow-[0_0_6px_rgba(245,158,11,0.85)]"
-                    style={{ backgroundColor: req.userColor || '#F59E0B' }}
-                  />
-                  <span className="text-xs font-bold text-white truncate">{req.nickname}</span>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    onClick={() => approvePendingJoin(req.peerId)}
-                    className="py-1 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[10px] flex items-center gap-0.5 cursor-pointer"
-                  >
-                    <Check className="w-3 h-3" /> {t('incoming.approve')}
-                  </button>
-                  <button
-                    onClick={() => rejectPendingJoin(req.peerId)}
-                    className="p-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-200 cursor-pointer"
-                    title={t('incoming.deny')}
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {connected && admissionState === 'admitted' && peerList.length === 0 && pendingList.length === 0 && (
-          <div className="px-2 py-4 space-y-2.5 text-center">
-            <div className="text-[11px] text-slate-500">{pick('No other participants yet', 'Başka katılımcı yok')}</div>
-            <button
-              type="button"
-              disabled={p2pRetrying}
-              onClick={() => retryRoomDiscovery(false)}
-              className="mx-auto px-2.5 py-1 rounded-lg bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[10px] font-semibold text-slate-300 hover:text-cyan-200 inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3 h-3 ${p2pRetrying ? 'animate-spin text-cyan-300' : ''}`} />
-              {p2pRetrying ? pick('Scanning P2P...', 'P2P Aranıyor...') : t('sidebar.retryP2p')}
-            </button>
-            {lastConnectionDiag && (
-              <div
-                data-testid="p2p-diag-banner"
-                className="p-2 rounded-xl bg-amber-500/10 border border-amber-400/30 text-[10px] text-amber-200/90 text-left leading-relaxed space-y-1.5"
-              >
-                <div>{lastConnectionDiag}</div>
-                {lastConnectionDiag.includes('TURN') && (
-                  <button
-                    type="button"
-                    onClick={() => setShowSettings(true, 'network')}
-                    className="text-[10px] font-bold text-cyan-300 hover:text-cyan-200 underline cursor-pointer"
-                  >
-                    {pick('Settings → Add Custom TURN', 'Ayarlar → Özel TURN Ekle')}
-                  </button>
-                )}
-              </div>
-            )}
           </div>
         )}
       </div>
 
-      {/* Voice Control Dock */}
-      <div className="p-2.5 border-t border-white/8 bg-[#0A0D16]">
-        <div className="grid grid-cols-3 gap-1.5">
+      {/* Collapsible Shortcuts List (Desktop) */}
+      {isTauriEnv() && (
+        <section className="border-t border-white/[0.075] mx-3.5">
+          <div className="hypo-panel-heading min-h-[42px]">
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen((v) => !v)}
+              aria-expanded={shortcutsOpen}
+              className="flex items-center gap-2 text-[#ecebf5] hover:text-[var(--accent)] transition text-[13px] font-semibold"
+            >
+              <Keyboard className="w-4 h-4 text-[#9d9cb0]" />
+              <span>{t('settings.tabHotkeys')}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-[#9d9cb0] transition-transform ${shortcutsOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSettings(true, 'hotkeys')}
+              className="hypo-icon-btn w-7 h-7"
+              title={pick('Edit shortcuts', 'Kısayolları düzenle')}
+              aria-label={pick('Edit shortcuts', 'Kısayolları düzenle')}
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {shortcutsOpen && (
+            <div className="pb-3 space-y-1">
+              {(
+                [
+                  ['ptt', t('sidebar.pttHold'), Mic],
+                  ['toggle_mute', pick('Microphone', 'Mikrofon'), MicOff],
+                  ['toggle_clutch', t('sidebar.clutch'), Shield],
+                  ['toggle_overlay', pick('In-game overlay', 'Oyun içi panel'), Radio],
+                ] as const
+              ).map(([key, label, Icon]) => (
+                <div key={key} className="flex items-center gap-2 h-7 text-xs text-[#c2c1d1]">
+                  <Icon className="w-3.5 h-3.5 text-[#9d9cb0] shrink-0" />
+                  <span className="truncate">{label}</span>
+                  <kbd className="hypo-kbd ml-auto shrink-0">{formatKeyShort(settings.hotkeys[key])}</kbd>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Bottom Voice Control Dock (HYPO Profile + 4-Button Dock) */}
+      <div className="px-3.5 py-3.5 bg-[#191923] border-t border-white/[0.075]">
+        <div className="flex items-center gap-2.5">
+          <div className={`hypo-avatar ${speaking && !muted && !deafened ? 'is-speaking' : ''}`}>
+            {getInitials(settings.nickname)}
+            <span
+              className={`hypo-avatar__dot ${
+                connected
+                  ? admissionState === 'admitted'
+                    ? 'hypo-avatar__dot--connected'
+                    : 'hypo-avatar__dot--pending'
+                  : ''
+              }`}
+              aria-hidden="true"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[13.5px] font-semibold text-[#f6f5fc] truncate" title={settings.nickname}>
+              {settings.nickname || pick('User', 'Kullanıcı')}
+            </div>
+            <button
+              type="button"
+              onClick={toggleVoiceInputMode}
+              className="block max-w-full text-left text-[11.5px] text-[#9d9cb0] hover:text-[var(--accent)] transition truncate"
+              title={
+                settings.audio.input_mode === 'ptt'
+                  ? pick('Switch to voice activity', 'Otomatik ses algılamaya geç')
+                  : pick('Switch to push-to-talk', 'Bas konuş moduna geç')
+              }
+            >
+              {voiceModeLabel}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-4 gap-1.5">
           <button
+            type="button"
             onClick={toggleMute}
-            className={`py-2 rounded-xl flex flex-col items-center gap-1 text-[10px] font-semibold transition cursor-pointer ${
-              muted
-                ? 'bg-red-500/20 text-red-300 border border-red-500/40'
-                : 'bg-white/5 text-slate-200 hover:bg-white/10 border border-white/5'
-            }`}
+            aria-pressed={muted}
+            title={muted ? t('sidebar.unmute') : t('sidebar.mute')}
+            aria-label={muted ? t('sidebar.unmute') : t('sidebar.mute')}
+            className={`hypo-dock-btn ${muted ? 'is-danger' : ''}`}
           >
-            {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-emerald-400" />}
-            {muted ? t('sidebar.mute') : pick('Mic', 'Mikrofon')}
+            {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           </button>
 
           <button
+            type="button"
             onClick={toggleDeafen}
-            className={`py-2 rounded-xl flex flex-col items-center gap-1 text-[10px] font-semibold transition cursor-pointer ${
-              deafened
-                ? 'bg-red-500/20 text-red-300 border border-red-500/40'
-                : 'bg-white/5 text-slate-200 hover:bg-white/10 border border-white/5'
-            }`}
+            aria-pressed={deafened}
+            title={deafened ? t('sidebar.undeafen') : t('sidebar.deafen')}
+            aria-label={deafened ? t('sidebar.undeafen') : t('sidebar.deafen')}
+            className={`hypo-dock-btn ${deafened ? 'is-danger' : ''}`}
           >
-            {deafened ? <HeadphoneOff className="w-4 h-4" /> : <Headphones className="w-4 h-4 text-cyan-400" />}
-            {deafened ? t('sidebar.deafen') : pick('Audio', 'Kulaklık')}
+            {deafened ? <HeadphoneOff className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}
           </button>
 
           <button
+            type="button"
             onClick={toggleClutch}
-            className={`py-2 rounded-xl flex flex-col items-center gap-1 text-[10px] font-semibold transition cursor-pointer ${
-              clutch
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                : 'bg-white/5 text-slate-200 hover:bg-white/10 border border-white/5'
-            }`}
+            aria-pressed={clutch}
+            title={t('sidebar.clutch')}
+            aria-label={t('sidebar.clutch')}
+            className={`hypo-dock-btn ${clutch ? 'is-clutch' : ''}`}
           >
-            <Shield className="w-4 h-4 text-amber-400" />
-            Clutch
+            <Shield className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowSettings(true, 'audio');
+              onCloseDrawer?.();
+            }}
+            title={t('settings.tabAudio')}
+            aria-label={t('settings.tabAudio')}
+            className="hypo-dock-btn"
+          >
+            <Settings className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -643,7 +829,7 @@ export function Sidebar({
           title={pick('Drag to resize (double-click to reset)', 'Genişletmek / daraltmak için sürükleyin (çift tıkla sıfırla)')}
           className={`absolute top-0 bottom-0 w-1.5 z-20 cursor-col-resize transition-colors ${
             isRight ? '-left-0.5' : '-right-0.5'
-          } ${resizing ? 'bg-cyan-400/70' : 'hover:bg-cyan-400/45 bg-transparent'}`}
+          } ${resizing ? 'bg-[var(--accent)]/70' : 'hover:bg-[var(--accent)]/40 bg-transparent'}`}
         />
       )}
     </aside>

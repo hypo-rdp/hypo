@@ -2,16 +2,14 @@ import {
   Activity,
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   Download,
+  Keyboard,
   Layers,
-  Maximize2,
-  Minus,
   PanelLeft,
-  Radio,
   Settings,
   ShieldAlert,
   ShieldCheck,
-  X,
 } from 'lucide-react';
 import {
   isTauriEnv,
@@ -34,6 +32,7 @@ export function TitleBar() {
   const {
     settings,
     connected,
+    admissionState,
     roomId,
     activeStrategy,
     overlayVisible,
@@ -65,107 +64,134 @@ export function TitleBar() {
   const showTrafficHud = isBroadcaster || isViewer;
   const viewerCount = streamViewers.length;
 
+  const statusTone = !connected
+    ? ''
+    : admissionState === 'admitted'
+      ? 'hypo-status-pill--connected'
+      : 'hypo-status-pill--pending';
+
   return (
     <header
       onMouseDown={(e) => {
-        if ((e.target as HTMLElement).closest('button, input, select')) return;
+        if (!isDesktopApp || e.button !== 0) return;
+        if ((e.target as HTMLElement).closest('button, input, select, a')) return;
+        if (e.detail === 2) {
+          windowToggleMaximize();
+          return;
+        }
         windowStartDragging();
       }}
-      className="h-11 shrink-0 select-none flex items-center justify-between gap-2 px-3 bg-[#0D101B] border-b border-white/8"
+      className="hypo-topbar"
     >
-      <div className="flex items-center gap-2 min-w-0">
+      {/* Left: Mobile Drawer Toggle + Brand + Connection Status Pill + RDP Emergency Kill */}
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
         <button
           type="button"
           data-testid="mobile-sidebar-toggle"
           onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-          className={`md:hidden p-1.5 rounded-lg transition cursor-pointer ${
-            mobileSidebarOpen
-              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-              : 'text-slate-300 hover:bg-white/10'
-          }`}
+          className={`md:hidden hypo-header-btn !px-2 ${mobileSidebarOpen ? 'is-active' : ''}`}
           title={t('title.sidebar')}
           aria-label={t('title.sidebar')}
         >
           <PanelLeft className="w-4 h-4" />
         </button>
 
-        <img src="./hypo-icon.png" alt="HYPO" className="w-6 h-6 rounded-md shadow-sm shadow-cyan-500/30 shrink-0" />
-        <span className="font-extrabold tracking-[0.16em] text-sm bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent shrink-0">
-          HYPO
-        </span>
+        <div className="hypo-brand">
+          <img src="./hypo.svg" alt="HYPO" width={28} height={28} className="w-7 h-7 shrink-0" />
+          <span className="hypo-brand__wordmark">HYPO</span>
+        </div>
 
-        {connected && (
-          <div className="flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs shrink-0">
-            <Radio className="w-3 h-3" />
-            <span className="font-medium max-w-[90px] sm:max-w-[120px] truncate">#{roomId}</span>
-            <span className="hidden sm:inline text-[10px] uppercase text-emerald-400/75">{activeStrategy}</span>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => setShowSettings(true, 'network')}
+          className={`hypo-status-pill min-w-0 ${statusTone}`}
+          title={
+            connected
+              ? `#${roomId} (${activeStrategy.toUpperCase()}) — ${t('settings.tabGeneral')}`
+              : pick('Offline — Open connection settings', 'Çevrimdışı — Bağlantı ayarlarını aç')
+          }
+        >
+          <span className="hypo-status-pill__dot" aria-hidden="true" />
+          <span className="truncate max-w-[110px] sm:max-w-[180px]">
+            {connected
+              ? admissionState === 'admitted'
+                ? `#${roomId} · ${activeStrategy.toUpperCase()}`
+                : `#${roomId} · ${pick('Pending', 'Onay bekliyor')}`
+              : pick('Offline', 'Çevrimdışı')}
+          </span>
+        </button>
 
         {rdpHostGuard.active && (
           <button
+            type="button"
             onClick={() => revokeRdpControl(pick('Ended', 'Sonlandırıldı'))}
-            className="flex items-center gap-1.5 ml-1 px-2.5 py-0.5 rounded-full bg-red-500/20 border border-red-500/60 text-red-200 text-xs font-bold hover:bg-red-500/30 transition cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.45)] shrink-0"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ff5775]/20 border border-[#ff6d85]/60 text-[#ffb9c6] text-xs font-bold hover:bg-[#ff5775]/30 transition shrink-0"
             title={pick('Stop RDP (Ctrl+Alt+Esc)', 'RDP Kes (Ctrl+Alt+Esc)')}
           >
-            <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
+            <ShieldAlert className="w-3.5 h-3.5 text-[#ff6d85]" />
             RDP: {rdpHostGuard.controller_name} · {t('title.rdpStop')}
           </button>
         )}
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        {/* Live Network Traffic HUD — hidden on tiny mobile screens to keep RDP clean */}
+      {/* Right: Traffic HUD + Actions + Window Controls */}
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 h-full">
         {showTrafficHud && (
           <div
             data-testid="titlebar-traffic-hud"
-            className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#0A1020] border border-cyan-500/30 text-[11px] font-mono text-slate-200"
+            className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#1d1d28] border border-white/12 text-[11px] font-mono text-[#e2e0f0] tabular-nums"
           >
-            <span className="text-cyan-300 font-bold flex items-center gap-1">
+            <span className="text-[var(--accent)] font-bold flex items-center gap-1">
               <Activity className="w-3 h-3" />
               <span className="hidden md:inline">{t('title.traffic')}</span>
             </span>
 
             {isBroadcaster ? (
               <>
-                <span className="text-emerald-300 flex items-center gap-0.5 font-semibold" title="Toplam Giden Yayın Trafiği">
+                <span
+                  className="text-[#4ad9a0] flex items-center gap-0.5 font-semibold"
+                  title={pick('Total Outgoing Broadcast Traffic', 'Toplam Giden Yayın Trafiği')}
+                >
                   <ArrowUp className="w-3 h-3" /> {formatBitrate(networkStats.uploadKbps)}
                 </span>
 
                 {viewerCount === 1 ? (
                   <>
                     {networkStats.fps > 0 && (
-                      <span className="text-slate-100">{networkStats.fps} FPS</span>
+                      <span className="text-[#f6f5fc]">{networkStats.fps} FPS</span>
                     )}
                     {networkStats.resolution && (
-                      <span className="text-slate-400 hidden lg:inline">{networkStats.resolution}</span>
+                      <span className="text-[#9d9cb0] hidden lg:inline">{networkStats.resolution}</span>
                     )}
-                    <span className={networkStats.rttMs > 120 ? 'text-amber-300' : 'text-emerald-300'}>
+                    <span className={networkStats.rttMs > 120 ? 'text-[#f9be5f]' : 'text-[#4ad9a0]'}>
                       Ping: {networkStats.rttMs} ms
                     </span>
                   </>
                 ) : (
-                  <span className="text-slate-400 text-[10px]">
-                    ({viewerCount} izleyici)
+                  <span className="text-[#9d9cb0] text-[10px]">
+                    ({t('stage.viewers', { count: viewerCount })})
                   </span>
                 )}
               </>
             ) : (
               <>
-                <span className="text-sky-300 flex items-center gap-0.5 font-semibold" title="Gelen Yayın Trafiği">
+                <span
+                  className="text-[#b09aff] flex items-center gap-0.5 font-semibold"
+                  title={pick('Incoming Stream Traffic', 'Gelen Yayın Trafiği')}
+                >
                   <ArrowDown className="w-3 h-3" /> {formatBitrate(networkStats.downloadKbps)}
                 </span>
                 {networkStats.fps > 0 && (
-                  <span className="text-slate-100">{networkStats.fps} FPS</span>
+                  <span className="text-[#f6f5fc]">{networkStats.fps} FPS</span>
                 )}
                 {networkStats.resolution && (
-                  <span className="text-slate-400 hidden lg:inline">{networkStats.resolution}</span>
+                  <span className="text-[#9d9cb0] hidden lg:inline">{networkStats.resolution}</span>
                 )}
-                <span className={networkStats.rttMs > 120 ? 'text-amber-300' : 'text-emerald-300'}>
+                <span className={networkStats.rttMs > 120 ? 'text-[#f9be5f]' : 'text-[#4ad9a0]'}>
                   Ping: {networkStats.rttMs} ms
                 </span>
                 {networkStats.activeVideoCodec && (
-                  <span className="text-violet-300 font-semibold hidden xl:inline">
+                  <span className="text-[var(--hypo-accent-text)] font-semibold hidden xl:inline">
                     {networkStats.activeVideoCodec}
                   </span>
                 )}
@@ -175,15 +201,16 @@ export function TitleBar() {
         )}
 
         <button
+          type="button"
           onClick={() => setShowSettings(true, 'security')}
-          className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+          className={`hypo-header-btn ${
             totpStatus.enabled
-              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
-              : 'text-slate-400 hover:bg-white/5 hover:text-white'
+              ? '!bg-[#4ad9a0]/15 !text-[#6ee7b7] !border-[#4ad9a0]/35'
+              : ''
           }`}
           title="Google Authenticator (2FA)"
         >
-          <ShieldCheck className="w-3.5 h-3.5" />
+          <ShieldCheck className="w-4 h-4" />
           <span className="hidden sm:inline">2FA</span>
         </button>
 
@@ -193,7 +220,7 @@ export function TitleBar() {
             href={HYPO_RELEASES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold flex items-center gap-1 transition"
+            className="hypo-header-btn is-active"
             title={t('title.downloadWindowsTitle')}
           >
             <Download className="w-3.5 h-3.5" />
@@ -201,66 +228,94 @@ export function TitleBar() {
           </a>
         )}
 
-        <button
-          onClick={() => patchSettings({ ui: { sidebar_collapsed: !settings.ui.sidebar_collapsed } })}
-          className={`hidden md:inline-flex p-1.5 rounded-lg transition cursor-pointer ${
-            settings.ui.sidebar_collapsed
-              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-              : 'text-slate-400 hover:bg-white/5 hover:text-white'
-          }`}
-          title={t('title.sidebar')}
-        >
-          <PanelLeft className="w-3.5 h-3.5" />
-        </button>
-
         {isDesktopApp && (
           <button
-            onClick={() => toggleOverlay()}
-            className={`p-1.5 rounded-lg text-xs flex items-center gap-1 transition cursor-pointer ${
-              overlayVisible
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                : 'text-slate-400 hover:bg-white/5 hover:text-white'
-            }`}
-            title={t('title.overlay')}
+            type="button"
+            onClick={() => setShowSettings(true, 'hotkeys')}
+            className="hypo-header-btn hidden lg:inline-flex"
+            title={t('settings.tabHotkeys')}
           >
-            <Layers className="w-3.5 h-3.5" />
+            <Keyboard className="w-4 h-4" />
+            <span>{t('settings.tabHotkeys')}</span>
           </button>
         )}
 
         <button
-          onClick={() => setShowSettings(true)}
-          className="p-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer"
-          title={t('title.settings')}
+          type="button"
+          onClick={() => patchSettings({ ui: { sidebar_collapsed: !settings.ui.sidebar_collapsed } })}
+          className={`hidden md:inline-flex hypo-header-btn !px-2 ${settings.ui.sidebar_collapsed ? 'is-active' : ''}`}
+          title={t('title.sidebar')}
+          aria-label={t('title.sidebar')}
         >
-          <Settings className="w-4 h-4" />
+          <PanelLeft className="w-4 h-4" />
         </button>
 
         {isDesktopApp && (
-          <>
-            <div className="w-px h-4 bg-white/10 mx-1" />
+          <button
+            type="button"
+            onClick={() => toggleOverlay()}
+            className={`hypo-header-btn !px-2 ${overlayVisible ? 'is-active' : ''}`}
+            title={t('title.overlay')}
+            aria-label={t('title.overlay')}
+            aria-pressed={overlayVisible}
+          >
+            <Layers className="w-4 h-4" />
+          </button>
+        )}
 
+        <button
+          type="button"
+          onClick={() => setShowSettings(true)}
+          className="hypo-header-btn hypo-header-btn--surface"
+          title={t('title.settings')}
+          aria-label={t('title.settings')}
+        >
+          <Settings className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">{t('title.settings')}</span>
+          <ChevronDown className="w-3.5 h-3.5 text-[#9d9cb0] hidden sm:inline" />
+        </button>
+
+        {isDesktopApp && (
+          <div className="hypo-win-controls">
             <button
+              type="button"
               onClick={() => windowMinimize()}
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer"
+              className="hypo-win-btn"
+              aria-label={t('title.minimize')}
               title={t('title.minimize')}
             >
-              <Minus className="w-4 h-4" />
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <path d="M1 5.5H10" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
+              </svg>
             </button>
             <button
+              type="button"
               onClick={() => windowToggleMaximize()}
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer"
+              className="hypo-win-btn"
+              aria-label={t('title.maximize')}
               title={t('title.maximize')}
             >
-              <Maximize2 className="w-3.5 h-3.5" />
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <rect x="1.5" y="1.5" width="8" height="8" rx="0.9" stroke="currentColor" strokeWidth="1.25" />
+              </svg>
             </button>
             <button
+              type="button"
               onClick={() => windowClose()}
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-red-500/20 hover:text-red-300 transition cursor-pointer"
+              className="hypo-win-btn hypo-win-btn--close"
+              aria-label={t('title.close')}
               title={t('title.close')}
             >
-              <X className="w-4 h-4" />
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <path
+                  d="M2 2L9 9M9 2L2 9"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinecap="round"
+                />
+              </svg>
             </button>
-          </>
+          </div>
         )}
       </div>
     </header>

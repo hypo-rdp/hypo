@@ -958,18 +958,14 @@ export function RdpStagePanel() {
     showTopScreenSwitcher ? (
       <div
         data-testid={compact ? 'fullscreen-monitor-switcher' : 'top-monitor-switcher'}
-        className="flex items-center gap-1 p-0.5 rounded-lg bg-[#090B12] border border-white/10"
+        className="hypo-segmented"
       >
         <button
           type="button"
           onClick={() => setZoomedScreenTarget(null)}
           aria-label={t('stage.allScreens')}
           title={t('stage.allScreens')}
-          className={`px-1.5 sm:px-2 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
-            !zoomedScreenTarget
-              ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-              : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
-          }`}
+          className={`hypo-segmented__btn flex items-center gap-1 ${!zoomedScreenTarget ? 'is-active' : ''}`}
         >
           <LayoutGrid className="w-3.5 h-3.5" />
           {!compact && <span className="hidden xl:inline">{t('stage.allScreens')}</span>}
@@ -982,11 +978,7 @@ export function RdpStagePanel() {
               type="button"
               onClick={() => setZoomedScreenTarget(item.key)}
               title={item.label}
-              className={`px-1.5 sm:px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
-                active
-                  ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5 border border-transparent'
-              }`}
+              className={`hypo-segmented__btn ${active ? 'is-active' : ''}`}
             >
               {compact || isCompactViewport ? `${idx + 1}` : t('stage.screenN', { n: idx + 1 })}
             </button>
@@ -996,28 +988,28 @@ export function RdpStagePanel() {
     ) : null;
 
   return (
-    <div className="h-full flex flex-col gap-1 sm:gap-2 md:gap-2.5 p-1 sm:p-2 md:p-3.5 overflow-hidden">
+    <div className="h-full flex flex-col gap-1 sm:gap-2 md:gap-3 p-1 sm:p-2 md:p-4 overflow-hidden bg-[#101016]">
       {/* Minimalist Top Bar: ultra-compact single row on mobile phones, full 3-zone bar on desktop */}
-      <div className="relative flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[#121726] border border-white/8">
+      <div className="relative flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 rounded-xl bg-[#1d1d28] border border-white/[0.075]">
         {hideShareControlsForViewer ? (
           <>
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400 shrink-0" />
-              <span className="text-xs font-bold text-white truncate max-w-[110px] sm:max-w-[180px]">
+              <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--accent)] shrink-0" />
+              <span className="text-xs font-bold text-[#f6f5fc] truncate max-w-[110px] sm:max-w-[180px]">
                 {activeRemotePeer ? activeRemotePeer.nickname : t('stage.viewerMode')}
               </span>
               {activeRemotePeer && (
                 <span
                   data-testid="viewer-active-codec"
-                  className="hidden md:flex px-2 py-0.5 rounded-md bg-[#090B12] border border-white/10 text-[11px] font-mono items-center gap-1 shrink-0"
+                  className="hidden md:flex px-2 py-0.5 rounded-md bg-[#101016] border border-white/10 text-[11px] font-mono items-center gap-1 shrink-0"
                   title={pick('Active live video codec', 'Yayında şu an aktif olan gerçek video codec')}
                 >
                   <Cpu
                     className={`w-3 h-3 ${
-                      networkStats.gpuAccelerated ? 'text-emerald-400' : 'text-cyan-400'
+                      networkStats.gpuAccelerated ? 'text-[#4ad9a0]' : 'text-[var(--accent)]'
                     }`}
                   />
-                  <span className="text-slate-200 font-semibold">{realActiveCodecLabel}</span>
+                  <span className="text-[#f6f5fc] font-semibold">{realActiveCodecLabel}</span>
                 </span>
               )}
             </div>
@@ -1037,10 +1029,10 @@ export function RdpStagePanel() {
                         const isGamingNow = viewerPreferredQualityPreset === 'gaming';
                         void setViewerQualityPreset(isGamingNow ? 'best_motion' : 'gaming');
                       }}
-                      className={`px-2 py-1.5 rounded-lg border text-[11px] font-bold flex items-center gap-1 cursor-pointer transition ${
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold flex items-center gap-1 cursor-pointer transition ${
                         viewerPreferredQualityPreset === 'gaming'
-                          ? 'bg-violet-500/25 border-violet-400/70 text-violet-200 shadow-[0_0_12px_rgba(139,92,246,0.3)]'
-                          : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                          ? 'bg-[var(--purple-dim)] border-[var(--accent-border)] text-[var(--hypo-accent-text)] shadow-[0_0_12px_rgba(149,108,250,0.3)]'
+                          : 'bg-[#282835] border-white/[0.08] text-[#c2c1d1] hover:bg-[#313142] hover:text-[#f6f5fc]'
                       }`}
                       title={pick(
                         'Gaming Mode: 8-12 Mbps high bandwidth, ultra-low latency locked 60 FPS',
@@ -1058,7 +1050,7 @@ export function RdpStagePanel() {
                       onChange={(e) =>
                         void setViewerQualityPreset(e.target.value as ScreenQualityPreset)
                       }
-                      className="bg-[#090B12] text-[11px] text-emerald-300 font-semibold px-2 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-emerald-400 cursor-pointer max-w-[205px]"
+                      className="hypo-select h-8 text-xs text-[#4ad9a0] font-semibold max-w-[205px]"
                     >
                       {Object.values(SCREEN_QUALITY_PRESETS).map((p) => (
                         <option key={p.id} value={p.id}>
@@ -1073,7 +1065,7 @@ export function RdpStagePanel() {
                   aria-label={pick('Viewer Video Codec', 'İzleyici Video Codec Seçimi')}
                   value={viewerPreferredCodec}
                   onChange={(e) => setViewerCodec(e.target.value as PreferredVideoCodec)}
-                  className="bg-[#090B12] text-[11px] text-cyan-300 font-semibold px-2 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-400 cursor-pointer"
+                  className="hypo-select h-8 text-xs text-[var(--hypo-accent-text)] font-semibold"
                 >
                   {viewerCodecOptions.map((c) => (
                     <option key={c.id} value={c.id} disabled={!c.supported}>
@@ -1091,8 +1083,8 @@ export function RdpStagePanel() {
                   onClick={() => setMobileOptionsOpen((o) => !o)}
                   className={`md:hidden p-1.5 rounded-lg border text-xs cursor-pointer transition ${
                     mobileOptionsOpen
-                      ? 'bg-cyan-500/25 border-cyan-400/50 text-cyan-200'
-                      : 'bg-white/5 border-white/10 text-slate-300'
+                      ? 'bg-[var(--purple-dim)] border-[var(--accent-border)] text-[var(--hypo-accent-text)]'
+                      : 'bg-[#282835] border-white/[0.08] text-[#c2c1d1]'
                   }`}
                   title={t('stage.mobileOptions')}
                   aria-label={t('stage.mobileOptions')}
@@ -1103,8 +1095,9 @@ export function RdpStagePanel() {
 
               {activeRemotePeer && (
                 <button
+                  type="button"
                   onClick={() => stopWatchingPeer()}
-                  className="px-2 sm:px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/40 text-red-200 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                  className="hypo-btn hypo-btn--sm hypo-btn--danger"
                 >
                   <EyeOff className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">{t('stage.close')}</span>
@@ -1116,16 +1109,16 @@ export function RdpStagePanel() {
             {mobileOptionsOpen && activeRemotePeer && (
               <div
                 data-testid="mobile-stage-options-popover"
-                className="md:hidden absolute right-2 top-full mt-1.5 z-40 w-64 p-3 rounded-xl bg-[#0E1322]/98 border border-cyan-400/35 shadow-2xl space-y-2.5 text-xs backdrop-blur-md"
+                className="hypo-rise md:hidden absolute right-2 top-full mt-1.5 z-40 w-64 p-3 rounded-xl bg-[#16161f]/98 border border-[var(--accent-border)] shadow-[0_16px_48px_rgba(0,0,0,0.65)] space-y-2.5 text-xs backdrop-blur-md"
               >
-                <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
+                <div className="flex items-center justify-between text-[11px] text-[#9d9cb0] font-semibold">
                   <span>{t('stage.mobileOptions')}</span>
-                  <span className="font-mono text-cyan-300">{realActiveCodecLabel}</span>
+                  <span className="font-mono text-[var(--accent)]">{realActiveCodecLabel}</span>
                 </div>
                 <select
                   value={viewerPreferredQualityPreset || 'smooth'}
                   onChange={(e) => void setViewerQualityPreset(e.target.value as ScreenQualityPreset)}
-                  className="w-full bg-[#090B12] text-emerald-300 font-semibold px-2.5 py-1.5 rounded-lg border border-white/10"
+                  className="hypo-select w-full h-9 text-xs text-[#4ad9a0] font-semibold"
                 >
                   {Object.values(SCREEN_QUALITY_PRESETS).map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1136,7 +1129,7 @@ export function RdpStagePanel() {
                 <select
                   value={viewerPreferredCodec}
                   onChange={(e) => setViewerCodec(e.target.value as PreferredVideoCodec)}
-                  className="w-full bg-[#090B12] text-cyan-300 font-semibold px-2.5 py-1.5 rounded-lg border border-white/10"
+                  className="hypo-select w-full h-9 text-xs text-[var(--hypo-accent-text)] font-semibold"
                 >
                   {viewerCodecOptions.map((c) => (
                     <option key={c.id} value={c.id} disabled={!c.supported}>
@@ -1144,13 +1137,14 @@ export function RdpStagePanel() {
                     </option>
                   ))}
                 </select>
-                <div className="flex items-center gap-2 pt-1 border-t border-white/10">
+                <div className="flex items-center gap-2 pt-1.5 border-t border-white/[0.08]">
                   <button
+                    type="button"
                     onClick={() => toggleScreenAudioMute()}
-                    className="p-1.5 rounded-lg bg-white/5 text-cyan-300"
+                    className="hypo-icon-btn w-7 h-7 !bg-[#282835] !text-[var(--accent)]"
                   >
                     {screenAudioMuted || screenAudioVolume === 0 ? (
-                      <VolumeX className="w-3.5 h-3.5 text-red-400" />
+                      <VolumeX className="w-3.5 h-3.5 text-[#ff6d85]" />
                     ) : (
                       <Volume2 className="w-3.5 h-3.5" />
                     )}
@@ -1162,14 +1156,15 @@ export function RdpStagePanel() {
                     step={0.05}
                     value={screenAudioMuted ? 0 : screenAudioVolume}
                     onChange={(e) => setScreenAudioVolume(parseFloat(e.target.value))}
-                    className="flex-1 accent-cyan-400"
+                    className="flex-1 accent-[#956cfa]"
                   />
                   <button
+                    type="button"
                     onClick={() => {
                       setMobileOptionsOpen(false);
                       handleFullscreen();
                     }}
-                    className="p-1.5 rounded-lg bg-white/10 text-white"
+                    className="hypo-icon-btn w-7 h-7 !bg-[#282835] !text-[#f6f5fc]"
                     title={t('stage.fullscreen')}
                   >
                     <Maximize className="w-3.5 h-3.5" />
@@ -1181,18 +1176,18 @@ export function RdpStagePanel() {
         ) : (
           <>
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#f6f5fc]">
                 {sharingScreen ? (
                   <>
-                    <span className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.85)]" />
+                    <span className="w-2 h-2 rounded-full bg-[#ff6d85]" />
                     <span>{t('stage.broadcasting')}</span>
-                    <span className="text-[11px] font-normal text-slate-400">
+                    <span className="text-[11px] font-normal text-[#9d9cb0]">
                       ({t('stage.viewers', { count: streamViewers.length })})
                     </span>
                   </>
                 ) : (
                   <>
-                    <Monitor className="w-4 h-4 text-cyan-400" />
+                    <Monitor className="w-4 h-4 text-[var(--accent)]" />
                     <span>{t('stage.title')}</span>
                   </>
                 )}
@@ -1203,8 +1198,8 @@ export function RdpStagePanel() {
                   data-testid="broadcaster-active-quality-badge"
                   className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold flex items-center gap-1 ${
                     broadcasterActiveQualityPreset === 'gaming'
-                      ? 'bg-violet-500/20 border-violet-400/50 text-violet-200'
-                      : 'bg-[#090B12] border-white/10 text-slate-300'
+                      ? 'bg-[var(--purple-dim)] border-[var(--accent-border)] text-[var(--hypo-accent-text)]'
+                      : 'bg-[#101016] border-white/10 text-[#c2c1d1]'
                   }`}
                 >
                   {broadcasterActiveQualityPreset === 'gaming' && <Gamepad2 className="w-3 h-3" />}
@@ -1213,14 +1208,14 @@ export function RdpStagePanel() {
               )}
 
               {!sharingScreen && isDesktopApp && (
-                <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none px-2 py-1 rounded-lg bg-[#090B12] border border-white/8">
+                <label className="flex items-center gap-1.5 text-xs text-[#c2c1d1] cursor-pointer select-none px-2.5 py-1 rounded-lg bg-[#101016] border border-white/[0.08]">
                   <input
                     type="checkbox"
                     checked={includeAudio}
                     onChange={(e) => setIncludeAudio(e.target.checked)}
-                    className="accent-cyan-400"
+                    className="accent-[#956cfa]"
                   />
-                  <Volume2 className="w-3.5 h-3.5 text-violet-400" />
+                  <Volume2 className="w-3.5 h-3.5 text-[var(--accent)]" />
                   {t('stage.audio')}
                 </label>
               )}
@@ -1234,7 +1229,7 @@ export function RdpStagePanel() {
                   href={HYPO_RELEASES_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-bold text-xs flex items-center gap-1.5 transition"
+                  className="hypo-btn hypo-btn--sm hypo-btn--outline"
                 >
                   <Download className="w-3.5 h-3.5" />
                   {t('title.downloadWindows')}
@@ -1242,21 +1237,20 @@ export function RdpStagePanel() {
               ) : !sharingScreen ? (
                 <>
                   <button
+                    type="button"
                     disabled={!connected}
                     onClick={() => switchScreenSource({ kind: 'all' }, includeAudio)}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold text-xs flex items-center gap-1.5 disabled:opacity-40 cursor-pointer hover:bg-emerald-500/30 transition"
+                    className="hypo-btn hypo-btn--sm hypo-btn--outline"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     {t('stage.shareAll', { count: monitors.length })}
                   </button>
 
                   <button
+                    type="button"
                     disabled={!connected}
                     onClick={() => setShowSourcePicker(true)}
-                    className="px-3.5 py-1.5 rounded-lg text-slate-950 font-bold text-xs flex items-center gap-1.5 disabled:opacity-40 cursor-pointer hover:brightness-110 transition"
-                    style={{
-                      background: 'linear-gradient(135deg, var(--hypo-cyan), var(--hypo-purple))',
-                    }}
+                    className="hypo-btn hypo-btn--sm hypo-btn--primary"
                   >
                     <AppWindow className="w-3.5 h-3.5" />
                     {t('stage.pickSource')}
@@ -1268,10 +1262,8 @@ export function RdpStagePanel() {
                     type="button"
                     data-testid="toggle-broadcaster-preview"
                     onClick={() => toggleBroadcasterPreview()}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${
-                      broadcasterPreviewEnabled
-                        ? 'bg-violet-500/20 border-violet-400/50 text-violet-200 hover:bg-violet-500/30'
-                        : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10 hover:text-white'
+                    className={`hypo-btn hypo-btn--sm ${
+                      broadcasterPreviewEnabled ? 'hypo-btn--outline' : ''
                     }`}
                   >
                     {broadcasterPreviewEnabled ? (
@@ -1288,16 +1280,18 @@ export function RdpStagePanel() {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setShowSourcePicker(true)}
-                    className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition"
+                    className="hypo-btn hypo-btn--sm hypo-btn--outline"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" />
                     {t('stage.switchSource')}
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => stopAllScreenShares()}
-                    className="px-3.5 py-1.5 rounded-lg bg-red-500/20 border border-red-500/50 text-red-200 font-semibold text-xs flex items-center gap-1.5 cursor-pointer hover:bg-red-500/30 transition"
+                    className="hypo-btn hypo-btn--sm hypo-btn--danger"
                   >
                     <MonitorOff className="w-3.5 h-3.5" />
                     {t('stage.stop')}
@@ -1315,23 +1309,25 @@ export function RdpStagePanel() {
           {pendingApprovalPeers.map((peer) => (
             <div
               key={peer.id}
-              className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-cyan-500/12 border border-cyan-400/50"
+              className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--purple-dim)] border border-[var(--accent-border)]"
             >
-              <div className="flex items-center gap-2.5 text-xs font-bold text-white">
-                <Eye className="w-4 h-4 text-cyan-300" />
+              <div className="flex items-center gap-2.5 text-xs font-bold text-[#f6f5fc]">
+                <Eye className="w-4 h-4 text-[var(--accent)]" />
                 {t('stage.sharingNotice', { name: peer.nickname })}
                 {peer.screenCount > 1 ? ` (${peer.screenCount})` : ''}
               </div>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => approveWatchPeer(peer.id)}
-                  className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                  className="hypo-btn hypo-btn--sm hypo-btn--primary"
                 >
                   <Check className="w-3.5 h-3.5" /> {t('stage.watchApprove')}
                 </button>
                 <button
+                  type="button"
                   onClick={() => declineWatchPeer(peer.id)}
-                  className="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 text-slate-300 text-xs cursor-pointer"
+                  className="hypo-btn hypo-btn--sm"
                 >
                   {t('stage.watchDecline')}
                 </button>
@@ -1346,22 +1342,22 @@ export function RdpStagePanel() {
         <div
           className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl border text-xs ${
             rdpHostGuard.uipi_blocked
-              ? 'bg-amber-500/15 border-amber-400/60 text-amber-100'
-              : 'bg-red-500/15 border-red-500/50 text-red-100'
+              ? 'bg-[#f9be5f]/15 border-[#f9be5f]/50 text-[#fde68a]'
+              : 'bg-[#ff5775]/15 border-[#ff6d85]/45 text-[#ffccd5]'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             <ShieldAlert
               className={`w-4 h-4 shrink-0 ${
-                rdpHostGuard.uipi_blocked ? 'text-amber-400' : 'text-red-400'
+                rdpHostGuard.uipi_blocked ? 'text-[#f9be5f]' : 'text-[#ff6d85]'
               }`}
             />
             <span className="truncate">
               <strong>{rdpHostGuard.controller_name}</strong>{' '}
               {pick('RDP active · Kill-switch:', 'RDP bağlı · Acil kesme:')}{' '}
-              <kbd className="px-1.5 py-0.5 rounded bg-black/50 font-mono">Ctrl+Alt+Esc</kbd>
+              <kbd className="hypo-kbd ml-1">Ctrl + Alt + Esc</kbd>
               {rdpHostGuard.uipi_blocked && (
-                <span className="ml-2 text-amber-200 font-semibold">
+                <span className="ml-2 text-[#f9be5f] font-semibold">
                   · {pick('Admin window blocked', 'Yönetici penceresi engellendi')} ({rdpHostGuard.uipi_window_title || 'Admin'})
                 </span>
               )}
@@ -1373,7 +1369,7 @@ export function RdpStagePanel() {
                 type="button"
                 data-testid="rdp-host-elevate-btn"
                 onClick={() => void relaunchAsAdminForVnic()}
-                className="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-100 font-bold cursor-pointer transition"
+                className="hypo-btn hypo-btn--sm !bg-[#f9be5f]/20 !border-[#f9be5f]/50 !text-[#fde68a]"
                 title={pick(
                   'Restart HYPO as Administrator to control elevated windows (RDP auto-resumes)',
                   "Yönetici (Administrator) pencerelerine de tıklayabilmek için HYPO'yu Yönetici olarak yeniden başlat",
@@ -1383,8 +1379,9 @@ export function RdpStagePanel() {
               </button>
             )}
             <button
+              type="button"
               onClick={() => revokeRdpControl(pick('Disconnected', 'Kesildi'))}
-              className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold cursor-pointer"
+              className="hypo-btn hypo-btn--sm hypo-btn--danger"
             >
               {t('title.rdpStop')}
             </button>
@@ -1396,10 +1393,10 @@ export function RdpStagePanel() {
       {isControllingActive && rdpRemoteUipiBlocked && (
         <div
           data-testid="rdp-viewer-uipi-banner"
-          className="flex items-center justify-between gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-amber-500/15 border border-amber-400/60 text-amber-100 text-[11px] sm:text-xs"
+          className="flex items-center justify-between gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-[#f9be5f]/15 border border-[#f9be5f]/50 text-[#fde68a] text-[11px] sm:text-xs"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-[#f9be5f] shrink-0" />
             <span className="leading-snug">
               {pick(
                 <>
@@ -1438,18 +1435,18 @@ export function RdpStagePanel() {
         }}
         onDragLeave={() => setRdpFileDragOver(false)}
         onDrop={handleRdpFileDrop}
-        className={`relative flex-1 min-h-0 rounded-2xl bg-[#05070D] border overflow-hidden flex flex-col items-center justify-center outline-none ${
+        className={`relative flex-1 min-h-0 rounded-2xl bg-[#0a0a10] border overflow-hidden flex flex-col items-center justify-center outline-none ${
           rdpFileDragOver
-            ? 'border-cyan-400 ring-2 ring-cyan-400/40'
+            ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/40'
             : isControllingActive
-              ? 'border-cyan-400 shadow-lg shadow-cyan-500/15'
-              : 'border-white/10'
+              ? 'border-[var(--accent)] shadow-[0_0_24px_rgba(150,115,255,0.18)]'
+              : 'border-white/[0.08]'
         }`}
       >
         {rdpFileDragOver && activeRemotePeer && (
-          <div className="absolute inset-0 z-30 bg-cyan-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
-            <FileUp className="w-10 h-10 text-cyan-300 animate-bounce" />
-            <div className="text-sm font-bold text-white">{activeRemotePeer.nickname} · Bırak</div>
+          <div className="absolute inset-0 z-30 bg-[#191529]/85 backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
+            <FileUp className="w-10 h-10 text-[var(--accent)]" />
+            <div className="text-sm font-bold text-[#f6f5fc]">{activeRemotePeer.nickname} · Bırak</div>
           </div>
         )}
 
@@ -1460,37 +1457,37 @@ export function RdpStagePanel() {
             onMouseEnter={() => setHoverRevealBar(true)}
             className={
               nativePlayerActive
-                ? 'w-full h-3 shrink-0 order-first z-30 flex justify-center items-start bg-[#05070D]'
+                ? 'w-full h-3 shrink-0 order-first z-30 flex justify-center items-start bg-[#0a0a10]'
                 : 'absolute top-0 left-0 right-0 h-3 z-30 flex justify-center items-start'
             }
           >
-            <div className="w-24 h-1 rounded-b-full bg-cyan-400/40" />
+            <div className="w-24 h-1 rounded-b-full bg-[var(--accent)]/50" />
           </div>
         )}
 
         {sharingScreen && !activeRemotePeer && !broadcasterPreviewEnabled ? (
           <div
             data-testid="broadcaster-vfr-paused-card"
-            className="text-center space-y-3 max-w-md px-6 py-5 rounded-2xl bg-[#0D111C]/90 border border-cyan-400/25 shadow-xl"
+            className="text-center space-y-3 max-w-md px-6 py-6 rounded-2xl bg-[#16161f] border border-[var(--accent-border)] shadow-xl"
           >
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center">
-              <Cpu className="w-6 h-6 text-emerald-300" />
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#4ad9a0]/15 border border-[#4ad9a0]/35 flex items-center justify-center">
+              <Cpu className="w-6 h-6 text-[#4ad9a0]" />
             </div>
-            <div className="text-sm font-bold text-white">
+            <div className="text-sm font-bold text-[#f6f5fc]">
               {t('stage.vfrTitle')}
             </div>
-            <div className="text-xs text-slate-400 leading-relaxed">
+            <div className="text-xs text-[#c2c1d1] leading-relaxed">
               {gpuCodecProbe.h264_hw || gpuCodecProbe.h265_hw
                 ? `${pick('Hardware GPU Encoding', 'Donanımsal GPU Kodlama')} (${gpuCodecProbe.gpu_adapter_name || 'GPU MFT'})`
                 : pick('Auto Best Codec', 'Otomatik En İyi Codec')}
               {' · '}
               {localScreens.map((s) => s.label).join(', ')}
             </div>
-            <div className="text-[11px] text-slate-500">{t('stage.vfrDesc')}</div>
+            <div className="text-[11px] text-[#9d9cb0]">{t('stage.vfrDesc')}</div>
             <button
               type="button"
               onClick={() => toggleBroadcasterPreview()}
-              className="px-3.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+              className="hypo-btn hypo-btn--sm hypo-btn--outline"
             >
               <Eye className="w-3.5 h-3.5" />
               {t('stage.showPreview')}
@@ -1499,15 +1496,15 @@ export function RdpStagePanel() {
         ) : rdpHostReconnectingName && !activeRemotePeer ? (
           <div
             data-testid="rdp-host-reconnecting-banner"
-            className="text-center space-y-3 max-w-md px-6 py-5 rounded-2xl bg-[#0D111C]/95 border border-amber-400/45 shadow-xl"
+            className="text-center space-y-3 max-w-md px-6 py-6 rounded-2xl bg-[#16161f] border border-[#f9be5f]/45 shadow-xl"
           >
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/45 flex items-center justify-center">
-              <RefreshCw className="w-6 h-6 text-amber-300 animate-spin" />
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#f9be5f]/15 border border-[#f9be5f]/40 flex items-center justify-center">
+              <RefreshCw className="w-6 h-6 text-[#f9be5f] animate-spin" />
             </div>
-            <div className="text-sm font-bold text-white">
+            <div className="text-sm font-bold text-[#f6f5fc]">
               {t('stage.elevatingTitle', { name: rdpHostReconnectingName })}
             </div>
-            <div className="text-xs text-slate-300 leading-relaxed">
+            <div className="text-xs text-[#c2c1d1] leading-relaxed">
               {t('stage.elevatingDesc')}
             </div>
           </div>
@@ -1630,25 +1627,22 @@ export function RdpStagePanel() {
             )}
           </div>
         ) : (
-          <div className="text-center space-y-2.5 max-w-sm px-4">
-            <div
-              className="w-12 h-12 mx-auto rounded-2xl border flex items-center justify-center"
-              style={{ backgroundColor: 'var(--hypo-accent-soft)', borderColor: 'var(--hypo-accent-border)' }}
-            >
+          <div className="text-center space-y-2.5 max-w-sm px-6">
+            <div className="channel-symbol mx-auto">
               {hideShareControlsForViewer ? (
-                <Eye className="w-6 h-6" style={{ color: 'var(--hypo-cyan)' }} />
+                <Eye className="w-6 h-6" />
               ) : (
-                <Monitor className="w-6 h-6" style={{ color: 'var(--hypo-cyan)' }} />
+                <Monitor className="w-6 h-6" />
               )}
             </div>
-            <div className="text-sm font-bold text-slate-200">
+            <div className="text-sm font-bold text-[#f6f5fc]">
               {activeRemotePeer
                 ? t('stage.connectingTo', { name: activeRemotePeer.nickname })
                 : hideShareControlsForViewer
                   ? t('stage.activeStreamHint')
                   : t('stage.title')}
             </div>
-            <div className="text-xs text-slate-400 leading-relaxed">
+            <div className="text-xs text-[#9d9cb0] leading-relaxed">
               {hideShareControlsForViewer
                 ? t('stage.watchHint')
                 : !isDesktopApp
@@ -1678,14 +1672,14 @@ export function RdpStagePanel() {
         {showMobileDock && (
           <div
             data-testid="mobile-rdp-dock"
-            className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2 py-1 rounded-full bg-black/82 backdrop-blur-md border border-white/15 shadow-2xl max-w-[96%]"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2 py-1 rounded-full bg-[#14141c]/95 backdrop-blur-md border border-white/15 shadow-2xl max-w-[96%]"
           >
             <button
               type="button"
               data-testid="mobile-zoom-out-btn"
               onClick={() => adjustMobileZoom(-0.5)}
               disabled={mobileViewport.zoom <= 1.0}
-              className="p-1.5 rounded-full hover:bg-white/15 text-slate-200 disabled:opacity-35 cursor-pointer"
+              className="p-1.5 rounded-full hover:bg-[#282835] text-[#f6f5fc] disabled:opacity-35 cursor-pointer"
               aria-label="Zoom Out"
             >
               <ZoomOut className="w-3.5 h-3.5" />
@@ -1696,8 +1690,8 @@ export function RdpStagePanel() {
               onClick={() => adjustMobileZoom('toggle')}
               className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold cursor-pointer transition ${
                 isMobileZoomed
-                  ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                  : 'bg-white/10 text-slate-200'
+                  ? 'bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] border border-[var(--accent-border)]'
+                  : 'bg-[#282835] text-[#f6f5fc]'
               }`}
               title={t('stage.mobileTouchHint')}
             >
@@ -1708,7 +1702,7 @@ export function RdpStagePanel() {
               data-testid="mobile-zoom-in-btn"
               onClick={() => adjustMobileZoom(0.6)}
               disabled={mobileViewport.zoom >= 4.5}
-              className="p-1.5 rounded-full hover:bg-white/15 text-slate-200 disabled:opacity-35 cursor-pointer"
+              className="p-1.5 rounded-full hover:bg-[#282835] text-[#f6f5fc] disabled:opacity-35 cursor-pointer"
               aria-label="Zoom In"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -1721,10 +1715,10 @@ export function RdpStagePanel() {
                   type="button"
                   data-testid="mobile-right-click-btn"
                   onClick={() => sendMobileClick('right')}
-                  className="px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1 rounded-full bg-[#282835] hover:bg-[#313142] text-[#f6f5fc] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                   title={t('stage.mobileRightClick')}
                 >
-                  <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" />
+                  <MousePointerClick className="w-3.5 h-3.5 text-[var(--accent)]" />
                   <span className="hidden xs:inline">{t('stage.mobileRightClick')}</span>
                 </button>
                 <button
@@ -1733,8 +1727,8 @@ export function RdpStagePanel() {
                   onClick={toggleMobileDragLock}
                   className={`px-2 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 cursor-pointer transition ${
                     mobileViewport.dragLocked
-                      ? 'bg-emerald-500/30 border border-emerald-400/60 text-emerald-200'
-                      : 'bg-white/10 hover:bg-white/20 text-slate-200'
+                      ? 'bg-[#4ad9a0]/25 border border-[#4ad9a0]/55 text-[#6ee7b7]'
+                      : 'bg-[#282835] hover:bg-[#313142] text-[#c2c1d1]'
                   }`}
                   title={t('stage.mobileDrag')}
                 >
@@ -1744,16 +1738,16 @@ export function RdpStagePanel() {
                   type="button"
                   data-testid="mobile-keyboard-btn"
                   onClick={() => mobileKbdInputRef.current?.focus()}
-                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 cursor-pointer"
+                  className="p-1.5 rounded-full bg-[#282835] hover:bg-[#313142] text-[#f6f5fc] cursor-pointer"
                   title={t('stage.mobileKeyboard')}
                   aria-label={t('stage.mobileKeyboard')}
                 >
-                  <Keyboard className="w-3.5 h-3.5 text-violet-300" />
+                  <Keyboard className="w-3.5 h-3.5 text-[var(--accent)]" />
                 </button>
                 <button
                   type="button"
                   onClick={() => leaveRdpControl()}
-                  className="px-2 py-1 rounded-full bg-red-500/25 border border-red-400/45 text-red-200 text-[11px] font-bold cursor-pointer"
+                  className="px-2 py-1 rounded-full bg-[#ff5775]/20 border border-[#ff6d85]/45 text-[#ffadb9] text-[11px] font-bold cursor-pointer"
                 >
                   {t('title.rdpStop')}
                 </button>
@@ -1783,12 +1777,12 @@ export function RdpStagePanel() {
             }}
             className={
               nativePlayerActive
-                ? `shrink-0 z-30 flex flex-wrap items-center justify-center gap-2.5 px-3 py-1.5 bg-black/92 border border-white/15 max-w-[96%] shadow-2xl transition-all ${
+                ? `shrink-0 z-30 flex flex-wrap items-center justify-center gap-2.5 px-3 py-1.5 bg-[#14141c]/95 border border-white/15 max-w-[96%] shadow-2xl transition-all ${
                     controlBarDockedTop
                       ? 'order-first mt-0 mb-1 rounded-b-xl border-t-0'
                       : 'my-1.5 rounded-xl'
                   }`
-                : `absolute left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-2.5 px-3 py-1.5 bg-black/88 backdrop-blur-md border border-white/15 max-w-[96%] shadow-2xl transition-all ${
+                : `absolute left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-2.5 px-3 py-1.5 bg-[#14141c]/92 backdrop-blur-md border border-white/15 max-w-[96%] shadow-2xl transition-all ${
                     controlBarDockedTop
                       ? 'top-0 rounded-b-xl border-t-0'
                       : 'bottom-3 rounded-xl'
@@ -1797,7 +1791,7 @@ export function RdpStagePanel() {
           >
             {activeRemotePeer ? (
               <>
-                <span className="text-xs font-semibold text-slate-200 pr-2 border-r border-white/15">
+                <span className="text-xs font-semibold text-[#f6f5fc] pr-2 border-r border-white/15">
                   {activeRemotePeer.nickname}
                 </span>
 
@@ -1807,12 +1801,13 @@ export function RdpStagePanel() {
                 {/* Viewer Shared Screen Audio Volume Control */}
                 <div className="flex items-center gap-1.5 pr-2 border-r border-white/15">
                   <button
+                    type="button"
                     onClick={() => toggleScreenAudioMute()}
-                    className="p-1 rounded-md hover:bg-white/10 text-cyan-300 cursor-pointer"
+                    className="p-1 rounded-md hover:bg-[#282835] text-[var(--accent)] cursor-pointer"
                     aria-label="Yayın Sesini Sustur"
                   >
                     {screenAudioMuted || screenAudioVolume === 0 ? (
-                      <VolumeX className="w-3.5 h-3.5 text-red-400" />
+                      <VolumeX className="w-3.5 h-3.5 text-[#ff6d85]" />
                     ) : (
                       <Volume2 className="w-3.5 h-3.5" />
                     )}
@@ -1825,17 +1820,18 @@ export function RdpStagePanel() {
                     step={0.05}
                     value={screenAudioMuted ? 0 : screenAudioVolume}
                     onChange={(e) => setScreenAudioVolume(parseFloat(e.target.value))}
-                    className="w-20 accent-cyan-400 cursor-pointer"
+                    className="w-20 accent-[#956cfa] cursor-pointer"
                   />
-                  <span className="text-[10px] font-mono text-slate-300 w-8 text-right">
+                  <span className="text-[10.5px] font-mono text-[#c2c1d1] w-8 text-right tabular-nums">
                     %{Math.round((screenAudioMuted ? 0 : screenAudioVolume) * 100)}
                   </span>
                 </div>
 
                 {isControllingActive && (
                   <button
+                    type="button"
                     onClick={() => leaveRdpControl()}
-                    className="px-2.5 py-1 rounded-lg bg-red-500/25 border border-red-400/40 text-red-200 text-xs font-bold hover:bg-red-500/40 cursor-pointer transition"
+                    className="hypo-btn hypo-btn--sm hypo-btn--danger"
                   >
                     {t('stage.leaveRdp')}
                   </button>
@@ -1843,7 +1839,7 @@ export function RdpStagePanel() {
               </>
             ) : (
               <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--hypo-accent-text)' }}>
+                <span className="text-xs font-semibold text-[var(--hypo-accent-text)]">
                   {t('stage.previewCount', { count: localScreens.length })}
                 </span>
                 {isFullscreen && renderScreenSwitcher(true)}
@@ -1851,8 +1847,9 @@ export function RdpStagePanel() {
             )}
 
             <button
+              type="button"
               onClick={handleFullscreen}
-              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              className="hypo-icon-btn w-7 h-7 !bg-[#282835] !text-[#f6f5fc]"
               aria-label={isFullscreen ? t('stage.exitFullscreen') : t('stage.fullscreen')}
               title={isFullscreen ? `${t('stage.exitFullscreen')} (ESC)` : t('stage.fullscreen')}
             >
@@ -1865,11 +1862,12 @@ export function RdpStagePanel() {
 
             {barHidden ? (
               <button
+                type="button"
                 onClick={() => {
                   setBarHidden(false);
                   setHoverRevealBar(false);
                 }}
-                className="px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition"
+                className="hypo-btn hypo-btn--sm hypo-btn--outline !min-h-[28px]"
                 title={t('stage.pinBar')}
               >
                 <Pin className="w-3 h-3" />
@@ -1877,11 +1875,12 @@ export function RdpStagePanel() {
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => {
                   setBarHidden(true);
                   setHoverRevealBar(false);
                 }}
-                className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition"
+                className="hypo-btn hypo-btn--sm !min-h-[28px]"
                 title={t('stage.hideBar')}
               >
                 {controlBarDockedTop ? (
@@ -1898,66 +1897,63 @@ export function RdpStagePanel() {
 
       {/* Built-In Native Screen & Window Picker Modal (Supports Starting AND Live Switching!) */}
       {showSourcePicker && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl max-h-[80vh] rounded-2xl bg-[#101420] border border-cyan-400/35 shadow-2xl flex flex-col overflow-hidden">
-            <div className="px-5 py-3 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
-                <AppWindow className="w-4 h-4 text-cyan-400" />
+        <div className="fixed inset-0 z-50 bg-[#05050a]/80 backdrop-blur-[7px] flex items-center justify-center p-4">
+          <div className="hypo-modal-surface w-full max-w-3xl max-h-[80vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#f6f5fc]">
+                <AppWindow className="w-4 h-4 text-[var(--accent)]" />
                 {sharingScreen ? 'Yayın Kaynağını Değiştir' : 'Kaynak Seç'}
               </div>
               <div className="flex items-center gap-1.5">
                 <button
+                  type="button"
                   onClick={() => {
                     refreshMonitors(true);
                     refreshWindows();
                   }}
-                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer"
+                  className="hypo-icon-btn"
                   title="Ekran Önizlemelerini Yenile"
                 >
                   <RefreshCw className="w-4 h-4" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowSourcePicker(false)}
-                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer"
+                  className="hypo-icon-btn"
+                  title="Kapat"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="px-5 pt-3 flex items-center justify-between gap-3">
-              <div className="flex gap-2">
+            <div className="px-5 pt-3.5 flex items-center justify-between gap-3">
+              <div className="hypo-segmented">
                 <button
+                  type="button"
                   onClick={() => setPickerTab('screens')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    pickerTab === 'screens'
-                      ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50'
-                      : 'bg-white/5 text-slate-400 hover:text-white'
-                  }`}
+                  className={`hypo-segmented__btn ${pickerTab === 'screens' ? 'is-active' : ''}`}
                 >
                   Ekranlar ({monitors.length})
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setPickerTab('windows');
                     refreshWindows();
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    pickerTab === 'windows'
-                      ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50'
-                      : 'bg-white/5 text-slate-400 hover:text-white'
-                  }`}
+                  className={`hypo-segmented__btn ${pickerTab === 'windows' ? 'is-active' : ''}`}
                 >
                   Pencereler ({capturableWindows.length})
                 </button>
               </div>
 
-              <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[#c2c1d1] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeAudio}
                   onChange={(e) => setIncludeAudio(e.target.checked)}
-                  className="accent-cyan-400"
+                  className="accent-[#956cfa]"
                 />
                 Sistem Sesi
               </label>
@@ -1968,15 +1964,16 @@ export function RdpStagePanel() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {monitors.length > 1 && (
                     <button
+                      type="button"
                       onClick={() => switchScreenSource({ kind: 'all' }, includeAudio)}
-                      className="sm:col-span-2 p-3 rounded-xl bg-emerald-500/12 border border-emerald-400/50 hover:brightness-110 text-left space-y-2.5 cursor-pointer transition"
+                      className="sm:col-span-2 p-3.5 rounded-xl bg-[var(--purple-dim)] border border-[var(--accent-border)] hover:brightness-110 text-left space-y-2.5 cursor-pointer transition"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-sm font-bold text-white">
-                          <Sparkles className="w-4 h-4 text-emerald-300" />
+                        <div className="flex items-center gap-2.5 text-sm font-bold text-[#f6f5fc]">
+                          <Sparkles className="w-5 h-5 text-[var(--accent)]" />
                           Tüm Ekranlar ({monitors.length})
                         </div>
-                        <span className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs">
+                        <span className="hypo-btn hypo-btn--sm hypo-btn--primary pointer-events-none">
                           {sharingScreen ? 'Geç' : 'Paylaş'}
                         </span>
                       </div>
@@ -1994,9 +1991,9 @@ export function RdpStagePanel() {
                                   className="w-full h-full object-contain"
                                 />
                               ) : (
-                                <Monitor className="w-4 h-4 text-slate-500" />
+                                <Monitor className="w-4 h-4 text-[#9d9cb0]" />
                               )}
-                              <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-mono text-slate-200">
+                              <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#101016]/80 text-[9px] font-mono text-[#ecebf5]">
                                 {m.is_primary ? 'Birincil' : m.id.replace('mon_', 'Ekran ')}
                               </span>
                             </div>
@@ -2009,9 +2006,10 @@ export function RdpStagePanel() {
                   {monitors.map((m, idx) => (
                     <button
                       key={m.id}
+                      type="button"
                       data-testid={`monitor-picker-card-${m.id}`}
                       onClick={() => switchScreenSource({ kind: 'monitor', monitorId: m.id }, includeAudio)}
-                      className="p-2.5 rounded-xl bg-[#090B12] border border-white/10 hover:border-cyan-400/60 text-left space-y-2 cursor-pointer group transition"
+                      className="p-2.5 rounded-xl bg-[#1d1d28] border border-white/[0.08] hover:border-[var(--accent)]/60 text-left space-y-2 cursor-pointer group transition"
                     >
                       <div className="relative aspect-video w-full rounded-lg bg-black overflow-hidden flex items-center justify-center border border-white/8">
                         {m.thumbnail_data_url ? (
@@ -2022,23 +2020,23 @@ export function RdpStagePanel() {
                             className="w-full h-full object-contain group-hover:scale-[1.02] transition"
                           />
                         ) : (
-                          <div className="flex flex-col items-center gap-1.5 text-slate-500">
-                            <Monitor className="w-7 h-7 text-cyan-400/70" />
+                          <div className="flex flex-col items-center gap-1.5 text-[#9d9cb0]">
+                            <Monitor className="w-7 h-7 text-[var(--accent)]/80" />
                             <span className="text-[10px]">Ekran {idx + 1}</span>
                           </div>
                         )}
-                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 border border-white/15 text-[10px] font-bold text-white">
+                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#101016]/85 border border-white/15 text-[10px] font-bold text-[#f6f5fc]">
                           {idx + 1}. Ekran
                         </span>
                         {m.is_primary && (
-                          <span className="absolute top-1.5 right-1.5 text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/85 text-slate-950 font-extrabold">
+                          <span className="absolute top-1.5 right-1.5 text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent-btn)] text-white font-bold">
                             Birincil
                           </span>
                         )}
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <div className="text-xs font-bold text-white truncate">{m.name}</div>
-                        <div className="text-[11px] font-mono text-slate-400 shrink-0">
+                        <div className="text-xs font-bold text-[#f6f5fc] truncate">{m.name}</div>
+                        <div className="text-[11px] font-mono text-[#9d9cb0] shrink-0">
                           {m.rect.width}×{m.rect.height}
                         </div>
                       </div>
@@ -2046,14 +2044,15 @@ export function RdpStagePanel() {
                   ))}
                 </div>
               ) : capturableWindows.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-500">Açık pencere yok</div>
+                <div className="py-12 text-center text-xs text-[#9d9cb0]">Açık pencere yok</div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {capturableWindows.map((w) => (
                     <button
                       key={w.hwnd}
+                      type="button"
                       onClick={() => switchScreenSource({ kind: 'window', hwnd: w.hwnd }, includeAudio)}
-                      className="p-2 rounded-xl bg-[#090B12] border border-white/10 hover:border-cyan-400/60 text-left space-y-1.5 cursor-pointer group"
+                      className="p-2.5 rounded-xl bg-[#1d1d28] border border-white/[0.08] hover:border-[var(--accent)]/60 text-left space-y-1.5 cursor-pointer group transition"
                     >
                       <div className="aspect-video w-full rounded-lg bg-black overflow-hidden flex items-center justify-center border border-white/8">
                         {w.thumbnail_data_url ? (
@@ -2063,11 +2062,11 @@ export function RdpStagePanel() {
                             className="w-full h-full object-contain group-hover:scale-[1.02] transition"
                           />
                         ) : (
-                          <AppWindow className="w-7 h-7 text-slate-600" />
+                          <AppWindow className="w-7 h-7 text-[#9d9cb0]" />
                         )}
                       </div>
-                      <div className="text-xs font-bold text-white truncate">{w.title}</div>
-                      <div className="text-[10px] text-slate-400 flex justify-between">
+                      <div className="text-xs font-bold text-[#f6f5fc] truncate">{w.title}</div>
+                      <div className="text-[10.5px] text-[#9d9cb0] flex justify-between">
                         <span className="truncate">{w.process_name}</span>
                         <span className="font-mono shrink-0">
                           {w.width}×{w.height}
@@ -2108,19 +2107,19 @@ function MobileCenterCursorReticle({
       <div
         className={`relative w-7 h-7 rounded-full border-2 flex items-center justify-center transition-transform duration-100 ${
           dragLocked
-            ? 'border-emerald-400 bg-emerald-400/15 scale-110'
+            ? 'border-[#4ad9a0] bg-[#4ad9a0]/15 scale-110'
             : clickPulse
-              ? 'border-cyan-300 bg-cyan-400/25 scale-90'
-              : 'border-cyan-300/90 bg-black/25'
-        } shadow-[0_0_10px_rgba(34,211,238,0.65)]`}
+              ? 'border-[var(--accent)] bg-[var(--accent)]/25 scale-90'
+              : 'border-[var(--accent)]/90 bg-black/25'
+        } shadow-[0_0_10px_rgba(149,108,250,0.65)]`}
       >
-        <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-0.5 h-1.5 bg-cyan-300/90" />
-        <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0.5 h-1.5 bg-cyan-300/90" />
-        <span className="absolute -left-2 top-1/2 -translate-y-1/2 h-0.5 w-1.5 bg-cyan-300/90" />
-        <span className="absolute -right-2 top-1/2 -translate-y-1/2 h-0.5 w-1.5 bg-cyan-300/90" />
+        <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-0.5 h-1.5 bg-[var(--accent)]/90" />
+        <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0.5 h-1.5 bg-[var(--accent)]/90" />
+        <span className="absolute -left-2 top-1/2 -translate-y-1/2 h-0.5 w-1.5 bg-[var(--accent)]/90" />
+        <span className="absolute -right-2 top-1/2 -translate-y-1/2 h-0.5 w-1.5 bg-[var(--accent)]/90" />
         <span
           className={`w-1.5 h-1.5 rounded-full ${
-            dragLocked ? 'bg-emerald-300' : 'bg-white'
+            dragLocked ? 'bg-[#6ee7b7]' : 'bg-white'
           }`}
         />
       </div>
@@ -2301,15 +2300,15 @@ function LowLatencyCanvasTile({
     return (
       <div
         onContextMenu={(e) => e.preventDefault()}
-        className="w-full h-full min-h-[200px] rounded-xl bg-[#05070D] border border-white/12 overflow-hidden flex flex-col group hover:border-cyan-400/50 transition"
+        className="w-full h-full min-h-[200px] rounded-xl bg-[#0a0a10] border border-white/10 overflow-hidden flex flex-col group hover:border-[var(--accent)]/50 transition"
       >
         {/* Non-overlapping top tile header so Win32 D3D11 HWND never covers label or Kapat button! */}
-        <div className="h-7 shrink-0 px-2.5 bg-[#0C101C] border-b border-white/10 flex items-center justify-between gap-2">
+        <div className="h-7 shrink-0 px-2.5 bg-[#14141c] border-b border-white/[0.08] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[11px] font-semibold text-white truncate">{label}</span>
+            <span className="text-[11px] font-semibold text-[#f6f5fc] truncate">{label}</span>
             <span
               data-testid="native-d3d11-badge"
-              className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-mono font-bold text-emerald-300 shrink-0"
+              className="px-1.5 py-0.5 rounded bg-[#4ad9a0]/15 border border-[#4ad9a0]/35 text-[10px] font-mono font-bold text-[#4ad9a0] shrink-0"
               title="Direct3D11 Flip-Model + MediaFoundation NVDEC/DXVA donanım sunucusu"
             >
               {udpDirect ? 'D3D11 · UDP+FEC' : 'D3D11 Native'}
@@ -2317,11 +2316,12 @@ function LowLatencyCanvasTile({
           </div>
           {onStop && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onStop();
               }}
-              className="px-2 py-0.5 rounded bg-red-600/85 hover:bg-red-500 text-[10px] font-bold text-white cursor-pointer shrink-0"
+              className="px-2 py-0.5 rounded bg-[#d73851]/90 hover:bg-[#e11d48] text-[10px] font-bold text-white cursor-pointer shrink-0"
             >
               Kapat
             </button>
@@ -2329,7 +2329,7 @@ function LowLatencyCanvasTile({
         </div>
         <div
           ref={viewportRef}
-          className="relative flex-1 min-h-0 w-full bg-[#05070D] flex items-center justify-center overflow-hidden"
+          className="relative flex-1 min-h-0 w-full bg-[#0a0a10] flex items-center justify-center overflow-hidden"
         >
           <canvas
             key={canvasInstanceKey}
@@ -2350,7 +2350,7 @@ function LowLatencyCanvasTile({
       ref={tileBoxRef}
       onContextMenu={(e) => e.preventDefault()}
       {...touchHandlers}
-      className="relative w-full h-full min-h-[180px] rounded-xl bg-black border border-white/12 overflow-hidden flex items-center justify-center group hover:border-cyan-400/50 transition touch-none"
+      className="relative w-full h-full min-h-[180px] rounded-xl bg-black border border-white/10 overflow-hidden flex items-center justify-center group hover:border-[var(--accent)]/50 transition touch-none"
     >
       <canvas
         key={canvasInstanceKey}
@@ -2376,18 +2376,19 @@ function LowLatencyCanvasTile({
         />
       )}
       {!hideLabelOverlay && (
-        <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 border border-white/15 text-[11px] font-semibold text-white max-w-[65%] truncate pointer-events-none">
+        <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#101016]/80 border border-white/12 text-[11px] font-semibold text-[#f6f5fc] max-w-[65%] truncate pointer-events-none">
           {label}
         </div>
       )}
       {onStop && (
         <div className="absolute top-2 right-2 flex items-center gap-1.5">
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onStop();
             }}
-            className="px-2 py-1 rounded-md bg-red-600/85 hover:bg-red-500 text-[11px] font-bold text-white cursor-pointer"
+            className="px-2 py-1 rounded-md bg-[#d73851]/90 hover:bg-[#e11d48] text-[11px] font-bold text-white cursor-pointer"
           >
             ✕
           </button>
@@ -2482,7 +2483,7 @@ function WebrtcScreenTile({
       ref={tileBoxRef}
       onContextMenu={(e) => e.preventDefault()}
       {...touchHandlers}
-      className="relative w-full h-full min-h-[180px] rounded-xl bg-black border border-white/12 overflow-hidden flex items-center justify-center group hover:border-cyan-400/50 transition touch-none"
+      className="relative w-full h-full min-h-[180px] rounded-xl bg-black border border-white/10 overflow-hidden flex items-center justify-center group hover:border-[var(--accent)]/50 transition touch-none"
     >
       <video
         ref={videoRef}
@@ -2507,18 +2508,19 @@ function WebrtcScreenTile({
         />
       )}
       {!hideLabelOverlay && (
-        <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 border border-white/15 text-[11px] font-semibold text-white max-w-[65%] truncate pointer-events-none">
+        <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#101016]/80 border border-white/12 text-[11px] font-semibold text-[#f6f5fc] max-w-[65%] truncate pointer-events-none">
           {label}
         </div>
       )}
       {onStop && (
         <div className="absolute top-2 right-2 flex items-center gap-1.5">
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onStop();
             }}
-            className="px-2 py-1 rounded-md bg-red-600/85 hover:bg-red-500 text-[11px] font-bold text-white cursor-pointer"
+            className="px-2 py-1 rounded-md bg-[#d73851]/90 hover:bg-[#e11d48] text-[11px] font-bold text-white cursor-pointer"
           >
             Kapat
           </button>

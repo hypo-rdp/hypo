@@ -209,7 +209,7 @@ pub struct UiSettings {
 impl Default for UiSettings {
     fn default() -> Self {
         Self {
-            accent_theme: "cyan".into(),
+            accent_theme: "violet".into(),
             density: "comfortable".into(),
             font_scale: 100,
             sidebar_position: "left".into(),
@@ -323,7 +323,7 @@ impl AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
-            schema_version: 6,
+            schema_version: 7,
             nickname: "User".into(),
             nickname_configured: false,
             last_room: "hypo-lobby".into(),
@@ -386,6 +386,14 @@ impl SettingsStore {
             .and_then(|txt| serde_json::from_str::<AppSettings>(&txt).ok())
             .unwrap_or_default();
 
+        // Migrate older pre-v7 settings to the redesigned HYPO Violet default theme once
+        let mut migrated = false;
+        if settings.schema_version < 7 {
+            settings.ui.accent_theme = "violet".into();
+            settings.schema_version = 7;
+            migrated = true;
+        }
+
         // Treat previously customized non-default nicknames as already configured
         if !settings.nickname_configured
             && !settings.nickname.trim().is_empty()
@@ -414,6 +422,10 @@ impl SettingsStore {
             path,
             inner: RwLock::new(settings),
         };
+        if migrated && store.path.exists() {
+            let guard = store.inner.read();
+            let _ = store.save_atomic(&guard);
+        }
         if let Some(nick) = imported {
             let mut guard = store.inner.write();
             guard.nickname = nick;

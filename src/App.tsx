@@ -18,6 +18,7 @@ import { ChatPanel } from './components/ChatPanel';
 import { RdpStagePanel } from './components/RdpStagePanel';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
+import { SplashScreen } from './components/SplashScreen';
 import { TitleBar } from './components/TitleBar';
 import { VirtualNetworkPanel } from './components/VirtualNetworkPanel';
 import { WhiteboardPanel } from './components/WhiteboardPanel';
@@ -39,6 +40,7 @@ export function App() {
     mobileSidebarOpen,
     setMobileSidebarOpen,
     peers,
+    sharingScreen,
     approvedWatchPeers,
     dismissedWatchPeers,
     transfers,
@@ -100,7 +102,9 @@ export function App() {
     }
   }, [totpRemoteModal]);
 
-  const pendingWatchOffers = Object.values(peers).filter(
+  const peerList = Object.values(peers);
+  const anyLiveStream = sharingScreen || peerList.some((p) => p.sharingScreen);
+  const pendingWatchOffers = peerList.filter(
     (p) => p.sharingScreen && !approvedWatchPeers[p.id] && !dismissedWatchPeers[p.id],
   ).length;
   const pendingChatFiles = transfers.filter(
@@ -114,11 +118,18 @@ export function App() {
     label: string;
     icon: typeof Monitor;
     badge?: number;
+    liveDot?: boolean;
     activityIcon?: boolean;
     activityTitle?: string;
   }> = [
     { id: 'chat', label: t('tab.chat'), icon: MessageSquare, badge: chatBadge || undefined },
-    { id: 'stage', label: t('tab.stage'), icon: Monitor, badge: pendingWatchOffers || undefined },
+    {
+      id: 'stage',
+      label: t('tab.stage'),
+      icon: Monitor,
+      badge: pendingWatchOffers || undefined,
+      liveDot: anyLiveStream && pendingWatchOffers === 0,
+    },
     {
       id: 'whiteboard',
       label: t('tab.whiteboard'),
@@ -154,7 +165,9 @@ export function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#090B12] text-slate-100 overflow-hidden">
+    <div className="h-[100dvh] w-screen flex flex-col bg-[#101016] text-[#f6f5fc] overflow-hidden">
+      <SplashScreen ready={loaded} />
+
       <TitleBar />
 
       <div className={`flex-1 flex min-h-0 relative ${isSidebarRight ? 'flex-row-reverse' : 'flex-row'}`}>
@@ -169,11 +182,11 @@ export function App() {
         {mobileSidebarOpen && (
           <div
             data-testid="mobile-sidebar-drawer"
-            className="md:hidden fixed inset-0 top-11 z-40 flex bg-black/65 backdrop-blur-xs"
+            className="md:hidden fixed inset-0 top-[calc(52px+var(--sat))] sm:top-[calc(58px+var(--sat))] z-40 flex bg-[#05050a]/75 backdrop-blur-xs"
             onClick={() => setMobileSidebarOpen(false)}
           >
             <div
-              className="h-full max-w-[84vw] flex shadow-2xl"
+              className="h-full max-w-[84vw] flex shadow-2xl hypo-safe-bottom"
               onClick={(e) => e.stopPropagation()}
             >
               <Sidebar isMobileDrawer onCloseDrawer={() => setMobileSidebarOpen(false)} />
@@ -181,82 +194,81 @@ export function App() {
           </div>
         )}
 
-        <main className="flex-1 flex flex-col min-w-0 bg-[#0A0D16] relative">
-          {/* Workspace Tabs */}
-          <nav className="h-9 sm:h-10 shrink-0 px-2 sm:px-3.5 flex items-center gap-1 sm:gap-1.5 border-b border-white/8 bg-[#0C101B] overflow-x-auto no-scrollbar">
-            {tabs.map(({ id, label, icon: Icon, badge, activityIcon, activityTitle }) => (
-              <button
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={`px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 shrink-0 transition cursor-pointer ${
-                  activeTab === id
-                    ? 'border'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent'
-                }`}
-                style={
-                  activeTab === id
-                    ? {
-                        backgroundColor: 'var(--hypo-accent-soft)',
-                        borderColor: 'var(--hypo-accent-border)',
+        <main className="flex-1 flex flex-col min-w-0 bg-[#101016] relative hypo-safe-bottom">
+          {/* Workspace Tabs: Chat | Stage | Whiteboard | Virtual LAN */}
+          <nav className="hypo-tabbar" aria-label={pick('Main navigation', 'Ana menü')}>
+            {tabs.map(({ id, label, icon: Icon, badge, liveDot, activityIcon, activityTitle }) => {
+              const active = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`hypo-tabbar__item ${active ? 'is-active' : ''}`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{label}</span>
+                  {typeof badge === 'number' && badge > 0 && (
+                    <span
+                      className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums"
+                      style={{
+                        backgroundColor: 'var(--purple-dim)',
                         color: 'var(--hypo-accent-text)',
-                      }
-                    : undefined
-                }
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {label}
-                {typeof badge === 'number' && badge > 0 && (
-                  <span
-                    className="px-1.5 rounded-full text-[10px] font-bold"
-                    style={{
-                      backgroundColor: 'var(--hypo-accent-soft)',
-                      color: 'var(--hypo-accent-text)',
-                    }}
-                  >
-                    {badge}
-                  </span>
-                )}
-                {activityIcon && (
-                  <span
-                    data-testid="whiteboard-activity-icon"
-                    title={activityTitle}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 animate-pulse"
-                  >
-                    <Pencil className="w-2.5 h-2.5" />
-                  </span>
-                )}
-              </button>
-            ))}
+                      }}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                  {liveDot && (
+                    <span
+                      className="w-2 h-2 rounded-full bg-[#ff6d85] shrink-0"
+                      title={pick('Live', 'Yayında')}
+                    />
+                  )}
+                  {activityIcon && (
+                    <span
+                      data-testid="whiteboard-activity-icon"
+                      title={activityTitle}
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#f9be5f]/15 border border-[#f9be5f]/45 text-[#f9be5f]"
+                    >
+                      <Pencil className="w-2.5 h-2.5" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </nav>
 
           {/* Active Panel or Waiting Room Security Gate */}
           <div className="flex-1 min-h-0 overflow-hidden">
             {isWaitingForAdmission ? (
               <div className="h-full flex items-center justify-center p-6">
-                <div className="max-w-sm w-full p-5 rounded-2xl bg-[#111625] border border-amber-400/40 text-center space-y-4 shadow-2xl">
-                  <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center">
+                <div className="hypo-modal-surface max-w-sm w-full p-6 text-center space-y-4">
+                  <div className="w-12 h-12 mx-auto rounded-2xl bg-[#f9be5f]/15 border border-[#f9be5f]/35 flex items-center justify-center">
                     {admissionState === 'pending_approval' ? (
-                      <Clock className="w-6 h-6 text-amber-300 animate-pulse" />
+                      <Clock className="w-6 h-6 text-[#f9be5f]" />
                     ) : (
-                      <Lock className="w-6 h-6 text-cyan-300 animate-pulse" />
+                      <Lock className="w-6 h-6 text-[var(--accent)]" />
                     )}
                   </div>
 
                   <div className="space-y-1">
-                    <h2 className="text-sm font-bold text-white">
+                    <h2 className="text-base font-bold text-[#f6f5fc]">
                       {admissionState === 'pending_approval'
                         ? `#${roomId} · ${t('waiting.title')}`
                         : `#${roomId} · ${pick('Verifying...', 'Doğrulanıyor...')}`}
                     </h2>
+                    <p className="text-xs text-[#9d9cb0]">{t('waiting.subtitle')}</p>
                   </div>
 
                   {/* Unattended Google Authenticator Room Entry */}
                   {admissionState === 'pending_approval' && waitingRoomTotpAvailable && (
                     <form
                       onSubmit={handleWaitingTotpSubmit}
-                      className="pt-3 border-t border-white/10 space-y-2.5 text-left"
+                      className="pt-4 border-t border-white/10 space-y-3 text-left"
                     >
-                      <div className="text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5">
+                      <div className="text-xs font-semibold text-[#4ad9a0] flex items-center justify-center gap-1.5">
                         <KeyRound className="w-3.5 h-3.5" /> {t('waiting.totpSubmit')}
                       </div>
                       <input
@@ -266,24 +278,24 @@ export function App() {
                         placeholder="000000"
                         inputMode="numeric"
                         maxLength={6}
-                        className="w-full px-3 py-2 rounded-lg bg-[#090B12] border border-white/15 text-center font-mono text-base tracking-[0.35em] text-white focus:outline-none focus:border-emerald-400"
+                        className="hypo-input w-full h-11 text-center font-mono text-base tracking-[0.35em]"
                       />
-                      <label className="flex items-center justify-center gap-2 text-xs text-slate-300 cursor-pointer">
+                      <label className="flex items-center justify-center gap-2 text-xs text-[#c2c1d1] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={waitingAutoRdp}
                           onChange={(e) => setWaitingAutoRdp(e.target.checked)}
-                          className="accent-emerald-400"
+                          className="accent-[#956cfa]"
                         />
                         {t('waiting.totpAutoRdp')}
                       </label>
                       {totpAuthError && (
-                        <div className="text-xs text-red-300 text-center font-semibold">{totpAuthError}</div>
+                        <div className="text-xs text-[#ff8b9c] text-center font-semibold">{totpAuthError}</div>
                       )}
                       <button
                         type="submit"
                         disabled={totpBusy || waitingOtp.length !== 6}
-                        className="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs disabled:opacity-40 cursor-pointer"
+                        className="hypo-btn hypo-btn--primary w-full"
                       >
                         {totpBusy ? pick('Verifying...', 'Doğrulanıyor...') : t('waiting.totpSubmit')}
                       </button>
@@ -291,8 +303,9 @@ export function App() {
                   )}
 
                   <button
+                    type="button"
                     onClick={() => leaveRoom()}
-                    className="px-4 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-500/40 text-red-200 text-xs font-bold cursor-pointer"
+                    className="hypo-btn hypo-btn--danger hypo-btn--sm"
                   >
                     {t('waiting.leave')}
                   </button>
@@ -312,36 +325,36 @@ export function App() {
 
       {/* Unattended Remote Google Authenticator Modal */}
       {totpRemoteModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#121726] border border-emerald-400/50 p-5 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#05050a]/80 backdrop-blur-[7px] flex items-center justify-center p-4">
+          <div className="hypo-modal-surface w-full max-w-sm p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40">
-                  <KeyRound className="w-5 h-5 text-emerald-300" />
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-[#4ad9a0]/15 border border-[#4ad9a0]/35">
+                  <KeyRound className="w-5 h-5 text-[#4ad9a0]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white">{totpRemoteModal.peerName}</h3>
-                  <div className="text-[11px] text-emerald-300">
+                  <h3 className="text-sm font-bold text-[#f6f5fc]">{totpRemoteModal.peerName}</h3>
+                  <div className="text-xs text-[#4ad9a0]">
                     {pick('Google Authenticator Access', 'Google Authenticator Girişi')}
                   </div>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => closeTotpRemoteModal()}
-                className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                className="hypo-icon-btn"
+                aria-label={pick('Close', 'Kapat')}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex gap-2">
+            <div className="hypo-segmented w-full">
               <button
                 type="button"
                 onClick={() => setRemoteMode('screen')}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
-                  remoteMode === 'screen'
-                    ? 'bg-violet-500/25 text-violet-200 border border-violet-400/50'
-                    : 'bg-white/5 text-slate-400'
+                className={`hypo-segmented__btn flex-1 flex items-center justify-center gap-1.5 ${
+                  remoteMode === 'screen' ? 'is-active' : ''
                 }`}
               >
                 <Monitor className="w-3.5 h-3.5" /> {t('tab.stage')}
@@ -349,10 +362,8 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setRemoteMode('rdp')}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
-                  remoteMode === 'rdp'
-                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                    : 'bg-white/5 text-slate-400'
+                className={`hypo-segmented__btn flex-1 flex items-center justify-center gap-1.5 ${
+                  remoteMode === 'rdp' ? 'is-active' : ''
                 }`}
               >
                 <Hand className="w-3.5 h-3.5" /> {t('tab.stage')} + RDP
@@ -368,15 +379,15 @@ export function App() {
                 placeholder="000000"
                 inputMode="numeric"
                 maxLength={6}
-                className="w-full px-3 py-2.5 rounded-xl bg-[#090B12] border border-white/15 text-center font-mono text-lg tracking-[0.35em] text-white focus:outline-none focus:border-emerald-400"
+                className="hypo-input w-full h-11 text-center font-mono text-lg tracking-[0.35em]"
               />
               {totpAuthError && (
-                <div className="text-xs text-red-300 text-center font-semibold">{totpAuthError}</div>
+                <div className="text-xs text-[#ff8b9c] text-center font-semibold">{totpAuthError}</div>
               )}
               <button
                 type="submit"
                 disabled={totpBusy || remoteOtp.length !== 6}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-xs disabled:opacity-40 cursor-pointer hover:brightness-110"
+                className="hypo-btn hypo-btn--primary w-full"
               >
                 {totpBusy ? pick('Verifying...', 'Doğrulanıyor...') : pick('Connect', 'Bağlan')}
               </button>
@@ -387,34 +398,37 @@ export function App() {
 
       {/* Global Incoming Screen Share Request Confirmation Popup */}
       {incomingScreenRequest && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#121726] border border-violet-400/50 p-5 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#05050a]/80 backdrop-blur-[7px] flex items-center justify-center p-4">
+          <div className="hypo-modal-surface w-full max-w-sm p-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-violet-500/20 border border-violet-400/40">
-                <Monitor className="w-5 h-5 text-violet-300" />
+              <div className="p-2.5 rounded-xl bg-[var(--purple-dim)] border border-[var(--accent-border)]">
+                <Monitor className="w-5 h-5 text-[var(--accent)]" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">{t('incoming.screenTitle')}</h3>
-                <p className="text-xs text-slate-300">{incomingScreenRequest.requesterName}</p>
+                <h3 className="text-sm font-bold text-[#f6f5fc]">{t('incoming.screenTitle')}</h3>
+                <p className="text-xs text-[#c2c1d1]">{incomingScreenRequest.requesterName}</p>
               </div>
             </div>
 
             <div className="flex flex-col gap-2">
               <button
+                type="button"
                 onClick={() => respondScreenShareRequest('all')}
-                className="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                className="hypo-btn hypo-btn--primary w-full"
               >
                 <Sparkles className="w-4 h-4" /> {t('incoming.shareAll')}
               </button>
               <button
+                type="button"
                 onClick={() => respondScreenShareRequest('pick')}
-                className="w-full py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                className="hypo-btn hypo-btn--outline w-full"
               >
                 <AppWindow className="w-4 h-4" /> {t('incoming.pickSource')}
               </button>
               <button
+                type="button"
                 onClick={() => respondScreenShareRequest('deny')}
-                className="w-full py-2 rounded-xl bg-white/5 hover:bg-red-500/20 text-slate-300 hover:text-red-200 font-semibold text-xs cursor-pointer"
+                className="hypo-btn hypo-btn--danger w-full"
               >
                 {t('incoming.deny')}
               </button>
@@ -425,56 +439,58 @@ export function App() {
 
       {/* Global Incoming RDP Control Confirmation Popup */}
       {incomingRdpRequest && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#121726] border border-cyan-400/50 p-5 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#05050a]/80 backdrop-blur-[7px] flex items-center justify-center p-4">
+          <div className="hypo-modal-surface w-full max-w-sm p-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/40">
-                <ShieldAlert className="w-5 h-5 text-amber-400" />
+              <div className="p-2.5 rounded-xl bg-[#f9be5f]/15 border border-[#f9be5f]/35">
+                <ShieldAlert className="w-5 h-5 text-[#f9be5f]" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">{t('incoming.rdpTitle')}</h3>
-                <p className="text-xs text-slate-300">{incomingRdpRequest.requesterName}</p>
+                <h3 className="text-sm font-bold text-[#f6f5fc]">{t('incoming.rdpTitle')}</h3>
+                <p className="text-xs text-[#c2c1d1]">{incomingRdpRequest.requesterName}</p>
               </div>
             </div>
 
-            <div className="space-y-2 p-3 rounded-xl bg-[#090B12] border border-white/10 text-xs">
+            <div className="space-y-2.5 p-3.5 rounded-xl bg-[#101016] border border-white/8 text-xs">
               <label className="flex items-center justify-between cursor-pointer">
-                <span className="text-slate-200">{pick('Mouse & Drag-and-Drop', 'Fare & Sürükle-Bırak')}</span>
+                <span className="text-[#c2c1d1]">{pick('Mouse & Drag-and-Drop', 'Fare & Sürükle-Bırak')}</span>
                 <input
                   type="checkbox"
                   checked={permMouse}
                   onChange={(e) => setPermMouse(e.target.checked)}
-                  className="accent-cyan-400"
+                  className="accent-[#956cfa]"
                 />
               </label>
               <label className="flex items-center justify-between cursor-pointer">
-                <span className="text-slate-200">{t('incoming.permKeyboard')}</span>
+                <span className="text-[#c2c1d1]">{t('incoming.permKeyboard')}</span>
                 <input
                   type="checkbox"
                   checked={permKeyboard}
                   onChange={(e) => setPermKeyboard(e.target.checked)}
-                  className="accent-cyan-400"
+                  className="accent-[#956cfa]"
                 />
               </label>
               <label className="flex items-center justify-between cursor-pointer">
-                <span className="text-slate-200">{pick('Auto Clipboard Sync', 'Otomatik Pano')}</span>
+                <span className="text-[#c2c1d1]">{pick('Auto Clipboard Sync', 'Otomatik Pano')}</span>
                 <input
                   type="checkbox"
                   checked={permClipboard}
                   onChange={(e) => setPermClipboard(e.target.checked)}
-                  className="accent-cyan-400"
+                  className="accent-[#956cfa]"
                 />
               </label>
             </div>
 
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => denyRdpRequest()}
-                className="flex-1 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-semibold cursor-pointer"
+                className="hypo-btn flex-1"
               >
                 {t('incoming.deny')}
               </button>
               <button
+                type="button"
                 onClick={() =>
                   approveRdpRequest({
                     allow_mouse: permMouse,
@@ -482,7 +498,7 @@ export function App() {
                     allow_clipboard: permClipboard,
                   })
                 }
-                className="flex-1 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 text-xs font-bold cursor-pointer hover:brightness-110"
+                className="hypo-btn hypo-btn--primary flex-1"
               >
                 {t('incoming.approve')}
               </button>
@@ -497,16 +513,22 @@ export function App() {
       {showFirstRunNicknameModal && (
         <div
           data-testid="first-run-nickname-modal"
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#05050a]/85 backdrop-blur-[7px] flex items-center justify-center p-4"
         >
           <form
             onSubmit={handleFirstRunNickSubmit}
-            className="w-full max-w-sm rounded-2xl bg-[#121726] border border-cyan-400/50 p-5 space-y-4 shadow-2xl"
+            className="hypo-modal-surface w-full max-w-sm p-6 space-y-4"
           >
-            <div className="space-y-1">
-              <h3 className="text-base font-extrabold text-white">{t('welcome.title')}</h3>
-              <p className="text-xs text-slate-300">{t('welcome.subtitle')}</p>
+            <div className="flex items-center gap-3">
+              <img src="./hypo.svg" alt="" className="w-9 h-9 shrink-0" />
+              <div>
+                <h3 className="text-base font-bold text-[#f6f5fc]">{t('welcome.title')}</h3>
+                <p className="text-xs text-[#9d9cb0]">
+                  {pick('Set your display name', 'Görünen adını belirle')}
+                </p>
+              </div>
             </div>
+            <p className="text-xs text-[#c2c1d1] leading-relaxed">{t('welcome.subtitle')}</p>
             <input
               aria-label={t('welcome.placeholder')}
               autoFocus
@@ -514,12 +536,12 @@ export function App() {
               onChange={(e) => setFirstRunNick(e.target.value.slice(0, 32))}
               placeholder={t('welcome.placeholder')}
               maxLength={32}
-              className="w-full px-3 py-2.5 rounded-xl bg-[#090B12] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+              className="hypo-input w-full h-10 text-sm"
             />
             <button
               type="submit"
               disabled={savingFirstRunNick || !firstRunNick.trim()}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 font-extrabold text-xs disabled:opacity-40 cursor-pointer hover:brightness-110 transition"
+              className="hypo-btn hypo-btn--primary w-full"
             >
               {savingFirstRunNick ? pick('Saving...', 'Kaydediliyor...') : t('welcome.submit')}
             </button>
@@ -528,7 +550,7 @@ export function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-4 right-4 z-50 px-4 py-2 rounded-xl bg-[#151B2E]/95 border border-cyan-400/40 text-xs font-semibold text-white shadow-xl backdrop-blur-md">
+        <div className="hypo-rise fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#1d1d28]/95 border border-[var(--accent-border)] text-xs font-semibold text-[#f6f5fc] shadow-[0_12px_36px_rgba(0,0,0,0.45)] backdrop-blur-md">
           {toast}
         </div>
       )}

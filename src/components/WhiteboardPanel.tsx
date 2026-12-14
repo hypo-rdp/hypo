@@ -40,14 +40,14 @@ import {
 } from '../utils/whiteboardStorage';
 
 const COLORS = [
-  '#22D3EE', // Cyan
-  '#EF4444', // Red
-  '#10B981', // Emerald
-  '#F59E0B', // Amber
-  '#A855F7', // Violet
-  '#EC4899', // Pink
-  '#FFFFFF', // White
-  '#0F172A', // Ink Dark
+  '#b09aff', // HYPO Violet
+  '#38bdf8', // Sky
+  '#ff6d85', // Coral Red
+  '#4ad9a0', // Emerald
+  '#f9be5f', // Amber
+  '#f472b6', // Pink
+  '#ffffff', // White
+  '#101016', // Ink Dark
 ];
 
 const SIZES = [2, 4, 8, 14];
@@ -85,11 +85,10 @@ function drawOperation(ctx: CanvasRenderingContext2D, op: WhiteboardOp) {
   const pts = op.points;
   if (op.tool === 'text' && pts.length > 0 && op.text) {
     const fontSize = Math.max(14, op.size * 4 + 10);
-    ctx.font = `700 ${fontSize}px Inter, "Segoe UI", sans-serif`;
+    ctx.font = `700 ${fontSize}px "Inter Variable", Inter, "Segoe UI", sans-serif`;
     ctx.textBaseline = 'top';
-    // Subtle dark outline so text stays legible over any image
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(9,11,18,0.85)';
+    ctx.strokeStyle = 'rgba(16,16,22,0.88)';
     ctx.strokeText(op.text, pts[0].x, pts[0].y);
     ctx.fillStyle = op.color;
     ctx.fillText(op.text, pts[0].x, pts[0].y);
@@ -174,6 +173,7 @@ export function WhiteboardPanel() {
   const [size, setSize] = useState(4);
   const [history, setHistory] = useState<WhiteboardHistoryItem[]>([]);
   const [canvasDragOver, setCanvasDragOver] = useState(false);
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
 
   // Active in-progress stroke before pointerUp commits it to store/peers
   const [draftOp, setDraftOp] = useState<WhiteboardOp | null>(null);
@@ -233,12 +233,12 @@ export function WhiteboardPanel() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#0B0F1A';
+    ctx.fillStyle = '#12121a';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     if (!whiteboardImage?.dataUrl) {
-      // Subtle dot grid on blank board
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      // Subtle violet dot grid on blank board
+      ctx.fillStyle = 'rgba(176, 154, 255, 0.14)';
       for (let x = 25; x < canvas.width; x += 25) {
         for (let y = 25; y < canvas.height; y += 25) {
           ctx.fillRect(x, y, 1.5, 1.5);
@@ -469,9 +469,9 @@ export function WhiteboardPanel() {
   });
 
   return (
-    <div className="h-full flex flex-col gap-2.5 p-3.5 overflow-hidden">
-      {/* Compact Drawing Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#121726] border border-white/8">
+    <div className="h-full flex flex-col gap-3 p-3.5 sm:p-4 overflow-hidden bg-[#101016]">
+      {/* Compact HYPO Drawing Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#1d1d28] border border-white/[0.075]">
         <div className="flex flex-wrap items-center gap-1">
           {TOOLS.map(({ id, labelEn, labelTr, icon: Icon }) => {
             const label = lang === 'tr' ? labelTr : labelEn;
@@ -480,10 +480,10 @@ export function WhiteboardPanel() {
                 key={id}
                 type="button"
                 onClick={() => setTool(id)}
-                className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold flex items-center gap-1.5 transition border cursor-pointer ${
                   tool === id
-                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                    : 'text-slate-400 hover:bg-white/8 hover:text-white border border-transparent'
+                    ? 'bg-[var(--purple-dim)] text-[var(--hypo-accent-text)] border-[var(--accent-border)]'
+                    : 'text-[#c2c1d1] hover:bg-[#282835] hover:text-[#f6f5fc] border-transparent'
                 }`}
                 title={label}
               >
@@ -493,10 +493,10 @@ export function WhiteboardPanel() {
             );
           })}
 
-          <div className="w-px h-5 bg-white/10 mx-1" />
+          <div className="w-px h-5 bg-white/10 mx-1.5" />
 
           {/* Color Swatches */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             {COLORS.map((c) => (
               <button
                 key={c}
@@ -504,14 +504,14 @@ export function WhiteboardPanel() {
                 aria-label={`Renk ${c}`}
                 onClick={() => setColor(c)}
                 className={`w-5 h-5 rounded-full border-2 transition cursor-pointer ${
-                  color === c ? 'border-white scale-110' : 'border-white/20 hover:scale-105'
+                  color === c ? 'border-white scale-110 shadow-[0_0_8px_rgba(255,255,255,0.45)]' : 'border-white/20 hover:scale-105'
                 }`}
                 style={{ backgroundColor: c }}
               />
             ))}
           </div>
 
-          <div className="w-px h-5 bg-white/10 mx-1" />
+          <div className="w-px h-5 bg-white/10 mx-1.5" />
 
           {/* Stroke Thickness */}
           <div className="flex items-center gap-1">
@@ -520,15 +520,15 @@ export function WhiteboardPanel() {
                 key={s}
                 type="button"
                 onClick={() => setSize(s)}
-                className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${
+                className={`w-6 h-6 rounded-md flex items-center justify-center border transition cursor-pointer ${
                   size === s
-                    ? 'bg-cyan-500/25 border border-cyan-400/50'
-                    : 'bg-white/5 hover:bg-white/10'
+                    ? 'bg-[var(--purple-dim)] border-[var(--accent-border)]'
+                    : 'bg-[#101016] border-white/[0.08] hover:bg-[#282835]'
                 }`}
                 title={`Kalınlık: ${s}px`}
               >
                 <span
-                  className="rounded-full bg-slate-200"
+                  className="rounded-full bg-[#f6f5fc]"
                   style={{ width: `${Math.min(12, s + 2)}px`, height: `${Math.min(12, s + 2)}px` }}
                 />
               </button>
@@ -537,14 +537,14 @@ export function WhiteboardPanel() {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-mono text-slate-400 hidden xl:inline mr-1">
+          <span className="text-[10.5px] font-mono text-[#9d9cb0] hidden xl:inline mr-1 tabular-nums">
             {canvasW}×{canvasH} (max {MAX_WHITEBOARD_DIM}×{MAX_WHITEBOARD_DIM})
           </span>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+            className="hypo-btn hypo-btn--sm hypo-btn--outline"
           >
             <Upload className="w-3.5 h-3.5" /> {pick('Add Image', 'Resim Ekle')}
           </button>
@@ -553,7 +553,7 @@ export function WhiteboardPanel() {
             type="button"
             disabled={whiteboardOps.length === 0}
             onClick={() => undoWhiteboardOp()}
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/12 text-slate-300 disabled:opacity-35 cursor-pointer"
+            className="hypo-icon-btn !bg-[#282835] disabled:opacity-35"
             title={pick('Undo', 'Geri Al')}
           >
             <Undo2 className="w-3.5 h-3.5" />
@@ -562,7 +562,7 @@ export function WhiteboardPanel() {
           <button
             type="button"
             onClick={() => clearWhiteboard(false)}
-            className="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-amber-500/20 text-slate-300 hover:text-amber-200 text-[11px] font-semibold cursor-pointer"
+            className="hypo-btn hypo-btn--sm"
             title={pick('Clear strokes only', 'Yalnızca çizimleri temizle')}
           >
             {pick('Clear Strokes', 'Çizimleri Sil')}
@@ -571,17 +571,28 @@ export function WhiteboardPanel() {
           <button
             type="button"
             onClick={() => clearWhiteboard(true)}
-            className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 cursor-pointer"
-            title="Tahtayı Tamamen Temizle"
+            className="hypo-icon-btn !bg-[#ff5775]/15 !text-[#ffadb9] hover:!bg-[#ff5775]/30"
+            title={pick('Clear entire whiteboard', 'Tahtayı Tamamen Temizle')}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
 
           <button
             type="button"
+            onClick={() => setMobileHistoryOpen((v) => !v)}
+            className={`sm:hidden hypo-icon-btn ${
+              mobileHistoryOpen ? '!bg-[var(--purple-dim)] !text-[var(--hypo-accent-text)]' : '!bg-[#282835]'
+            }`}
+            title={pick('Toggle History', 'Geçmişi Göster/Gizle')}
+          >
+            <ImageIcon className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportPng}
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-200 cursor-pointer"
-            title="PNG Olarak Kaydet"
+            className="hypo-icon-btn !bg-[#282835] hover:!text-[#4ad9a0]"
+            title={pick('Save as PNG', 'PNG Olarak Kaydet')}
           >
             <Download className="w-3.5 h-3.5" />
           </button>
@@ -601,9 +612,8 @@ export function WhiteboardPanel() {
         }}
       />
 
-      {/* Main Workspace: Left Canvas + Right Vertical Draggable History Thumbnails */}
+      {/* Main Workspace: Left Canvas + Right Draggable History Thumbnails */}
       <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
-        {/* Interactive Canvas Area */}
         <div
           data-testid="whiteboard-dropzone"
           onDragOver={(e) => {
@@ -612,12 +622,12 @@ export function WhiteboardPanel() {
           }}
           onDragLeave={() => setCanvasDragOver(false)}
           onDrop={handleCanvasDrop}
-          className={`relative flex-1 min-w-0 rounded-2xl bg-[#060912] border overflow-hidden flex items-center justify-center p-3 ${
-            canvasDragOver ? 'border-cyan-400 ring-2 ring-cyan-400/40' : 'border-white/10'
+          className={`relative flex-1 min-w-0 rounded-2xl bg-[#0c0c12] border overflow-hidden flex items-center justify-center p-3 ${
+            canvasDragOver ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/40' : 'border-white/[0.08]'
           }`}
         >
           <div
-            className="relative max-w-full max-h-full shadow-2xl rounded-xl overflow-hidden border border-white/15"
+            className="relative max-w-full max-h-full shadow-2xl rounded-xl overflow-hidden border border-white/12"
             style={{
               aspectRatio: `${canvasW} / ${canvasH}`,
               width: canvasW >= canvasH ? 'min(100%, 1000px)' : 'auto',
@@ -668,7 +678,7 @@ export function WhiteboardPanel() {
                   }}
                   onBlur={() => void commitTextDraft()}
                   placeholder={pick('Type text and press Enter...', "Yazı yazıp Enter'a basın...")}
-                  className="px-2 py-1 rounded-md bg-black/85 border border-cyan-400 text-sm font-bold outline-none shadow-xl min-w-[140px]"
+                  className="px-2.5 py-1 rounded-lg bg-[#101016]/90 border border-[var(--accent)] text-sm font-bold outline-none shadow-xl min-w-[150px]"
                   style={{ color }}
                 />
               </div>
@@ -676,9 +686,11 @@ export function WhiteboardPanel() {
           </div>
 
           {canvasDragOver && (
-            <div className="absolute inset-0 z-30 bg-cyan-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
-              <ImageIcon className="w-10 h-10 text-cyan-300 animate-bounce" />
-              <div className="text-sm font-bold text-white">{pick('Drop to place on whiteboard', 'Tahtaya Yerleştirmek İçin Bırakın')}</div>
+            <div className="absolute inset-0 z-30 bg-[#191529]/85 backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
+              <ImageIcon className="w-10 h-10 text-[var(--accent)]" />
+              <div className="text-sm font-bold text-[#f6f5fc]">
+                {pick('Drop to place on whiteboard', 'Tahtaya Yerleştirmek İçin Bırakın')}
+              </div>
             </div>
           )}
         </div>
@@ -686,28 +698,32 @@ export function WhiteboardPanel() {
         {/* Right Vertical Past Images Thumbnail List (Draggable onto Board) */}
         <aside
           data-testid="whiteboard-history-sidebar"
-          className="w-44 shrink-0 rounded-2xl bg-[#101524] border border-white/8 flex flex-col overflow-hidden"
+          className={`${
+            mobileHistoryOpen ? 'flex' : 'hidden sm:flex'
+          } w-44 sm:w-48 shrink-0 rounded-2xl bg-[#16161f] border border-white/[0.08] flex-col overflow-hidden`}
         >
-          <div className="px-3 py-2.5 border-b border-white/8 flex items-center justify-between gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5 truncate">
-              <ImageIcon className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              Geçmiş ({history.length})
+          <div className="px-3.5 py-2.5 border-b border-white/[0.08] flex items-center justify-between gap-1">
+            <span className="text-[11.5px] font-semibold text-[#ecebf5] flex items-center gap-1.5 truncate">
+              <ImageIcon className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+              {pick('History', 'Geçmiş')} ({history.length})
             </span>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="p-1 rounded-md bg-white/8 hover:bg-cyan-500/25 text-cyan-300 cursor-pointer"
-              title="Yeni Resim Yükle"
+              className="hypo-icon-btn w-6 h-6"
+              title={pick('Upload new image', 'Yeni Resim Yükle')}
             >
               <Upload className="w-3 h-3" />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-2 space-y-2">
+          <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
             {history.length === 0 ? (
-              <div className="py-10 px-2 text-center text-[11px] text-slate-500 space-y-1">
-                <div>Henüz resim yok</div>
-                <div className="text-[10px]">Yüklediğiniz resimler burada listelenir</div>
+              <div className="py-10 px-2 text-center text-xs text-[#9d9cb0] space-y-1">
+                <div>{pick('No images yet', 'Henüz resim yok')}</div>
+                <div className="text-[11px] text-[#7a798f]">
+                  {pick('Uploaded images appear here', 'Yüklediğiniz resimler burada listelenir')}
+                </div>
               </div>
             ) : (
               history.map((item) => {
@@ -721,14 +737,17 @@ export function WhiteboardPanel() {
                       e.dataTransfer.effectAllowed = 'copy';
                     }}
                     onDoubleClick={() => applyHistoryItemToBoard(item)}
-                    title="Tahtaya sürükleyip bırakın (veya çift tıklayın)"
-                    className={`group relative rounded-xl overflow-hidden border bg-[#090C15] cursor-grab active:cursor-grabbing transition ${
+                    title={pick(
+                      'Drag onto whiteboard (or double-click)',
+                      'Tahtaya sürükleyip bırakın (veya çift tıklayın)',
+                    )}
+                    className={`group relative rounded-xl overflow-hidden border bg-[#1d1d28] cursor-grab active:cursor-grabbing transition ${
                       isActive
-                        ? 'border-cyan-400 ring-1 ring-cyan-400/50'
-                        : 'border-white/10 hover:border-cyan-400/60'
+                        ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/50'
+                        : 'border-white/[0.08] hover:border-[var(--accent)]/60'
                     }`}
                   >
-                    <div className="aspect-video w-full bg-black flex items-center justify-center overflow-hidden">
+                    <div className="aspect-video w-full bg-[#101016] flex items-center justify-center overflow-hidden">
                       <img
                         src={item.thumbnailUrl}
                         alt={item.name}
@@ -736,9 +755,9 @@ export function WhiteboardPanel() {
                         className="w-full h-full object-contain group-hover:scale-[1.03] transition"
                       />
                     </div>
-                    <div className="px-2 py-1 flex items-center justify-between gap-1 text-[10px] text-slate-300">
+                    <div className="px-2 py-1.5 flex items-center justify-between gap-1 text-[10.5px] text-[#c2c1d1]">
                       <span className="truncate">{item.name}</span>
-                      <span className="font-mono text-[9px] text-slate-500 shrink-0">
+                      <span className="font-mono text-[9.5px] text-[#9d9cb0] shrink-0">
                         {item.width}×{item.height}
                       </span>
                     </div>
@@ -748,8 +767,8 @@ export function WhiteboardPanel() {
                         e.stopPropagation();
                         void handleDeleteHistory(item.imageId);
                       }}
-                      className="absolute top-1 right-1 p-1 rounded-md bg-black/75 text-slate-300 hover:bg-red-600 hover:text-white opacity-0 group-hover:opacity-100 transition cursor-pointer"
-                      title="Geçmişten Kaldır"
+                      className="absolute top-1 right-1 p-1 rounded-md bg-black/75 text-[#c2c1d1] hover:bg-[#d73851] hover:text-white opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                      title={pick('Remove from history', 'Geçmişten Kaldır')}
                     >
                       <X className="w-3 h-3" />
                     </button>

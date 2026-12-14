@@ -1,48 +1,1107 @@
 @import "tailwindcss";
 
+/* Inter Variable with full Turkish (latin-ext) coverage */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/fonts/inter-latin-ext-wght-normal.woff2) format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/fonts/inter-latin-wght-normal.woff2) format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   color-scheme: dark;
-  --hypo-bg: #090b12;
-  --hypo-panel: #101420;
-  --hypo-card: #161b2c;
-  --hypo-cyan: #22d3ee;
-  --hypo-purple: #8b5cf6;
-  --hypo-accent-soft: rgba(34, 211, 238, 0.16);
-  --hypo-accent-border: rgba(34, 211, 238, 0.45);
-  --hypo-accent-text: #67e8f9;
+  --bg-root: #101016;
+  --bg-topbar: #14141c;
+  --bg-tabbar: #14141d;
+  --bg-panel: #16161f;
+  --bg-card: #1d1d28;
+  --bg-elevated: #282835;
+  --bg-dock: #191923;
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-elevated: 0 16px 52px rgba(6, 6, 11, 0.45);
+
+  --accent: #b09aff;
+  --purple: #956cfa;
+  --purple-dim: rgba(150, 115, 255, 0.15);
+  --accent-border: rgba(165, 133, 255, 0.36);
+  --accent-btn: #6943dd;
+  --accent-btn-hover: #7951ee;
+  --accent-btn-border: #9673ff;
+  --accent-btn-glow: rgba(105, 67, 221, 0.28);
+
+  --green: #4ad9a0;
+  --yellow: #f9be5f;
+  --red: #ff6d85;
+  --red-dim: rgba(255, 87, 117, 0.145);
+
+  --text-main: #f6f5fc;
+  --text-secondary: #c2c1d1;
+  --text-muted: #9d9cb0;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --row-height: 54px;
+
+  /* Safe-area insets for iPhone Dynamic Island / Notch & Android edge-to-edge */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+
+  /* Compatibility aliases for existing references */
+  --hypo-bg: var(--bg-root);
+  --hypo-panel: var(--bg-panel);
+  --hypo-card: var(--bg-card);
+  --hypo-cyan: var(--accent);
+  --hypo-purple: var(--purple);
+  --hypo-accent-soft: var(--purple-dim);
+  --hypo-accent-border: var(--accent-border);
+  --hypo-accent-text: #c7b4ff;
 }
 
-html[data-density="compact"] {
-  letter-spacing: -0.01em;
-}
-html[data-density="spacious"] {
-  letter-spacing: 0.01em;
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--bg-root);
+    color: var(--text-main);
+    font-family: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html[data-density="compact"] {
+    letter-spacing: -0.01em;
+  }
+
+  html[data-density="spacious"] {
+    letter-spacing: 0.01em;
+  }
+
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 85%, white);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background: #8262e1;
+    color: #ffffff;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.13);
+    border-radius: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.26);
+  }
 }
 
-* {
-  box-sizing: border-box;
+/* ============================================================
+   HYPO Launch Splash Screen
+   ============================================================ */
+@layer components {
+  .hypo-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    background: radial-gradient(ellipse at 50% 44%, rgba(47, 32, 89, 0.54), transparent 52%), #101016;
+    transition:
+      opacity 0.32s ease,
+      transform 0.32s var(--ease);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .hypo-splash::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(rgba(202, 186, 255, 0.22) 0.8px, transparent 1px) center / 28px 28px;
+    mask-image: radial-gradient(ellipse, #000, transparent 65%);
+    pointer-events: none;
+  }
+
+  .hypo-splash.is-exiting {
+    opacity: 0;
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+
+  .signal-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 3vw, 40px);
+    position: relative;
+    z-index: 1;
+  }
+
+  .signal-wave {
+    display: flex;
+    align-items: center;
+    gap: clamp(2px, 0.5vw, 7px);
+    mask-image: linear-gradient(90deg, transparent, #000);
+  }
+
+  .signal-wave.right {
+    transform: rotate(180deg);
+  }
+
+  .signal-wave i {
+    display: block;
+    width: clamp(2px, 0.32vw, 4px);
+    border-radius: 4px;
+    background: #a584ff;
+    animation: hypo-signal 1s ease-in-out infinite alternate;
+  }
+
+  .signal-mark {
+    display: grid;
+    place-items: center;
+    position: relative;
+    width: clamp(64px, 14vmin, 112px);
+    aspect-ratio: 1;
+  }
+
+  .signal-mark img {
+    width: 88%;
+    height: 88%;
+    filter: drop-shadow(0 0 22px rgba(168, 118, 255, 0.67));
+    animation: hypo-emerge 0.58s var(--ease) both;
+  }
+
+  .signal-mark::before,
+  .signal-mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(187, 156, 255, 0.37);
+    animation: hypo-pulse-ring 1.5s ease-out infinite;
+  }
+
+  .signal-mark::after {
+    animation-delay: -0.75s;
+  }
+
+  .hypo-splash h1 {
+    position: relative;
+    z-index: 1;
+    margin: 22px 0 28px;
+    font-size: clamp(28px, 5vmin, 40px);
+    font-weight: 850;
+    letter-spacing: 0.17em;
+    padding-left: 0.17em;
+    color: var(--text-main);
+    animation: hypo-rise 0.52s var(--ease) 0.15s both;
+  }
+
+  .signal-line {
+    position: relative;
+    z-index: 1;
+    height: 3px;
+    width: 182px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .signal-line::after {
+    content: "";
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #7955f6, #caa9ff);
+    transform-origin: left;
+    animation: hypo-load-signal 1.35s ease-out both;
+  }
+
+  .hypo-splash [role="status"] {
+    position: relative;
+    z-index: 1;
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-top: 14px;
+  }
+
+  /* ============================================================
+     HYPO Topbar
+     ============================================================ */
+  .hypo-topbar {
+    height: calc(58px + var(--sat));
+    padding: var(--sat) calc(18px + var(--sar)) 0 calc(18px + var(--sal));
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg-topbar);
+    border-bottom: 1px solid var(--border-subtle);
+    user-select: none;
+  }
+
+  @media (max-width: 640px) {
+    .hypo-topbar {
+      height: calc(52px + var(--sat));
+      padding: var(--sat) calc(12px + var(--sar)) 0 calc(12px + var(--sal));
+      gap: 8px;
+    }
+  }
+
+  .hypo-safe-bottom {
+    padding-bottom: max(0px, var(--sab));
+  }
+
+  .hypo-stage-pseudo-fs {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 60 !important;
+    border-radius: 0 !important;
+    border-width: 0 !important;
+    padding-top: var(--sat);
+    padding-bottom: var(--sab);
+    padding-left: var(--sal);
+    padding-right: var(--sar);
+    background: #000000 !important;
+  }
+
+  .hypo-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 16px;
+    position: relative;
+    flex: none;
+  }
+
+  .hypo-brand::after {
+    content: "";
+    height: 20px;
+    width: 1px;
+    background: var(--border-strong);
+    position: absolute;
+    right: 0;
+  }
+
+  @media (max-width: 640px) {
+    .hypo-brand {
+      padding-right: 10px;
+      gap: 8px;
+    }
+  }
+
+  .hypo-brand__wordmark {
+    font-size: 19px;
+    font-weight: 840;
+    letter-spacing: 0.06em;
+    color: var(--text-main);
+    line-height: 1;
+  }
+
+  .hypo-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.16s, color 0.16s;
+  }
+
+  .hypo-status-pill:hover {
+    background: var(--bg-elevated);
+    color: var(--text-main);
+  }
+
+  .hypo-status-pill--connected {
+    color: var(--text-secondary);
+  }
+
+  .hypo-status-pill__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #89899e;
+    flex: none;
+  }
+
+  .hypo-status-pill--connected .hypo-status-pill__dot {
+    background: var(--green);
+    box-shadow: 0 0 0 4px rgba(74, 217, 160, 0.14);
+  }
+
+  .hypo-status-pill--pending .hypo-status-pill__dot {
+    background: var(--yellow);
+    box-shadow: 0 0 0 4px rgba(249, 190, 95, 0.16);
+  }
+
+  .hypo-header-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 560;
+    transition:
+      transform 0.15s var(--ease),
+      background-color 0.16s,
+      color 0.16s,
+      border-color 0.16s;
+  }
+
+  .hypo-header-btn:hover {
+    background: var(--bg-elevated);
+    color: var(--text-main);
+  }
+
+  .hypo-header-btn.is-active {
+    background: var(--purple-dim);
+    border-color: var(--accent-border);
+    color: var(--hypo-accent-text);
+  }
+
+  .hypo-header-btn--surface {
+    background: var(--bg-card);
+    border-color: var(--border-strong);
+    color: var(--text-main);
+  }
+
+  .hypo-header-btn--surface:hover {
+    background: var(--bg-elevated);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .hypo-win-controls {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    margin: 0 -18px 0 4px;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .hypo-win-btn {
+    width: 42px;
+    background: transparent;
+    border: 0;
+    color: var(--text-muted);
+    display: grid;
+    place-items: center;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .hypo-win-btn:hover {
+    color: #ffffff;
+    background: var(--bg-elevated);
+  }
+
+  .hypo-win-btn--close:hover {
+    background: #d73851;
+    color: #ffffff;
+  }
+
+  /* ============================================================
+     HYPO Navigation Tabbar
+     ============================================================ */
+  .hypo-tabbar {
+    display: flex;
+    align-items: stretch;
+    flex: none;
+    height: var(--row-height);
+    background: var(--bg-tabbar);
+    padding: 0 22px;
+    gap: 24px;
+    border-bottom: 1px solid var(--border-subtle);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  @media (max-width: 640px) {
+    .hypo-tabbar {
+      height: 44px;
+      padding: 0 12px;
+      gap: 16px;
+    }
+  }
+
+  .hypo-tabbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hypo-tabbar__item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 4px;
+    flex: none;
+    color: #aaa9bd;
+    font-size: 13.5px;
+    font-weight: 540;
+    background: transparent;
+    border: 0;
+    transition: color 0.16s, transform 0.16s var(--ease);
+  }
+
+  .hypo-tabbar__item:hover {
+    color: #ffffff;
+  }
+
+  .hypo-tabbar__item.is-active {
+    color: var(--hypo-accent-text);
+  }
+
+  .hypo-tabbar__item.is-active::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 3px 3px 0 0;
+    box-shadow: 0 -1px 12px color-mix(in srgb, var(--accent) 45%, transparent);
+    animation: hypo-underline 0.28s var(--ease);
+  }
+
+  /* ============================================================
+     HYPO Buttons, Inputs, Switches, Cards, Avatars, Kbd
+     ============================================================ */
+  .hypo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 9px;
+    background-color: var(--bg-elevated);
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    font-size: 13px;
+    font-weight: 570;
+    line-height: 1.35;
+    box-shadow: var(--specular-top);
+    transition:
+      transform 0.16s var(--ease),
+      background-color 0.16s,
+      color 0.16s,
+      border-color 0.16s,
+      box-shadow 0.16s;
+  }
+
+  .hypo-btn--sm {
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .hypo-btn:not(:disabled):hover {
+    background-color: #323243;
+    border-color: rgba(255, 255, 255, 0.22);
+    transform: translateY(-1px);
+  }
+
+  .hypo-btn:not(:disabled):active {
+    transform: scale(0.975);
+  }
+
+  .hypo-btn--primary {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent), var(--accent-btn);
+    box-shadow:
+      0 4px 16px var(--accent-btn-glow),
+      inset 0 1px rgba(255, 255, 255, 0.15);
+    border-color: var(--accent-btn-border);
+    color: #ffffff;
+  }
+
+  .hypo-btn--primary:not(:disabled):hover {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent), var(--accent-btn-hover);
+    border-color: color-mix(in srgb, var(--accent-btn-border) 80%, white);
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--accent-btn) 45%, transparent);
+  }
+
+  .hypo-btn--outline {
+    background-color: var(--purple-dim);
+    color: var(--hypo-accent-text);
+    border-color: var(--accent-border);
+  }
+
+  .hypo-btn--outline:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+
+  .hypo-btn--danger {
+    background-color: var(--red-dim);
+    color: #ffadb9;
+    border-color: rgba(255, 128, 152, 0.28);
+  }
+
+  .hypo-btn--danger:not(:disabled):hover {
+    background-color: rgba(255, 87, 117, 0.28);
+    border-color: rgba(255, 128, 152, 0.45);
+  }
+
+  .hypo-icon-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.14s, color 0.14s, border-color 0.14s;
+  }
+
+  .hypo-icon-btn:hover,
+  .hypo-icon-btn.is-active {
+    background: var(--bg-elevated);
+    border-color: var(--border-subtle);
+    color: var(--accent);
+  }
+
+  .hypo-input,
+  .hypo-select {
+    height: 36px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-root);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: var(--text-main);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+
+  .hypo-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .hypo-input:focus,
+  .hypo-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple) 18%, transparent);
+  }
+
+  .hypo-segmented {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--bg-root);
+    border: 1px solid var(--border-subtle);
+    gap: 2px;
+  }
+
+  .hypo-segmented__btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: background-color 0.14s, color 0.14s, border-color 0.14s;
+  }
+
+  .hypo-segmented__btn:hover {
+    color: var(--text-main);
+  }
+
+  .hypo-segmented__btn.is-active {
+    background: var(--bg-elevated);
+    border-color: var(--accent-border);
+    color: var(--hypo-accent-text);
+  }
+
+  .hypo-card {
+    padding: 18px;
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--specular-top), var(--shadow-card);
+  }
+
+  .hypo-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    padding: 2px 7px;
+    min-width: 24px;
+    font-size: 11px;
+    font-weight: 580;
+    line-height: 1.45;
+    background: #242430;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 6px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hypo-avatar {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(140deg, #584593, #372d67);
+    border: 1.5px solid var(--border-strong);
+    color: #e2d9ff;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+
+  .hypo-avatar--sm {
+    width: 28px;
+    height: 28px;
+    font-size: 10.5px;
+  }
+
+  .hypo-avatar.is-speaking {
+    border-color: var(--green);
+    box-shadow:
+      0 0 0 2.5px rgba(74, 217, 160, 0.28),
+      0 0 12px rgba(74, 217, 160, 0.35);
+  }
+
+  .hypo-avatar__dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #89899e;
+    border: 2px solid var(--bg-dock);
+  }
+
+  .hypo-avatar__dot--connected {
+    background: var(--green);
+  }
+
+  .hypo-avatar__dot--pending {
+    background: var(--yellow);
+  }
+
+  .hypo-dock-btn {
+    display: grid;
+    place-items: center;
+    height: 37px;
+    background: #242430;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    border-radius: 9px;
+    transition:
+      transform 0.15s var(--ease),
+      background-color 0.16s,
+      color 0.16s,
+      border-color 0.16s;
+  }
+
+  .hypo-dock-btn:hover {
+    color: var(--text-main);
+    background: #30303e;
+  }
+
+  .hypo-dock-btn.is-danger {
+    color: #ff8b9c;
+    background: var(--red-dim);
+    border-color: rgba(255, 109, 133, 0.32);
+  }
+
+  .hypo-dock-btn.is-clutch {
+    color: var(--hypo-accent-text);
+    background: var(--purple-dim);
+    border-color: var(--accent-border);
+  }
+
+  .hypo-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #ecebf5;
+    font-size: 13.5px;
+    font-weight: 640;
+    letter-spacing: -0.015em;
+    min-height: 44px;
+  }
+
+  .hypo-panel-heading__count {
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 570;
+    color: #b3b2c4;
+    background: #292935;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .channel-symbol {
+    background: var(--purple-dim);
+    color: var(--accent);
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+  }
+
+  /* ============================================================
+     HYPO Welcome Orbit Hero (Disconnected / Empty State)
+     ============================================================ */
+  .hypo-hero-empty {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    height: 100%;
+    align-items: center;
+    overflow: auto;
+    text-align: center;
+    padding: 12px 16px clamp(20px, 6vh, 64px);
+    background: radial-gradient(ellipse at 52% 38%, rgba(127, 68, 219, 0.08), transparent 65%);
+  }
+
+  .welcome-content {
+    flex: none;
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    position: relative;
+    isolation: isolate;
+  }
+
+  .welcome-orbit {
+    width: 100%;
+    height: clamp(160px, min(34vw, 34vh), 340px);
+    position: relative;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 80%, transparent);
+  }
+
+  .welcome-orbit img {
+    position: absolute;
+    width: 100%;
+    max-width: 96vh;
+    height: 100%;
+    inset: 0;
+    margin: auto;
+    object-fit: cover;
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+
+  .welcome-orbit i {
+    position: absolute;
+    left: 32%;
+    top: 30%;
+    width: 3px;
+    height: 3px;
+    border-radius: 100%;
+    background: #ebcaff;
+    box-shadow: 0 0 10px 2px #ad76ff;
+    animation: hypo-blink 2s ease-in-out infinite alternate;
+  }
+
+  .welcome-orbit i:nth-of-type(2) {
+    left: 72%;
+    top: 70%;
+    animation-delay: -1.6s;
+  }
+
+  .welcome-orbit i:nth-of-type(3) {
+    left: 24%;
+    top: 68%;
+    animation-delay: -0.8s;
+  }
+
+  .welcome-content h1 {
+    margin: 0;
+    font-size: clamp(24px, 3.6vw, 36px);
+    padding: 0 14px;
+    letter-spacing: -0.04em;
+    font-weight: 740;
+    color: var(--text-main);
+  }
+
+  .welcome-content p {
+    color: #aeacbf;
+    font-size: clamp(13.5px, 1.4vw, 15.5px);
+    margin: 12px 22px 0;
+    max-width: 440px;
+    line-height: 1.62;
+  }
+
+  /* ============================================================
+     HYPO Switch & VU Meter
+     ============================================================ */
+  .hypo-switch {
+    position: relative;
+    width: 38px;
+    height: 20px;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--bg-root);
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+  }
+
+  .hypo-switch__thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    transform: translateX(0);
+    transition: transform 0.16s var(--ease), background-color 0.15s ease-out;
+  }
+
+  .hypo-switch.is-checked {
+    background: var(--accent-btn);
+    border-color: var(--accent-btn-border);
+  }
+
+  .hypo-switch.is-checked .hypo-switch__thumb {
+    background: #ffffff;
+    transform: translateX(18px);
+  }
+
+  .hypo-vumeter {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--bg-root);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .hypo-vumeter__fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--accent), var(--purple));
+    transition: width 75ms linear;
+  }
+
+  /* ============================================================
+     HYPO Modal Shell
+     ============================================================ */
+  .hypo-modal-surface {
+    border-radius: 18px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 26px 100px rgba(0, 0, 0, 0.56);
+    animation: hypo-modal-enter 0.24s var(--ease) both;
+  }
+
+  .hypo-settings-nav__btn {
+    width: 100%;
+    border: 0;
+    text-align: left;
+    padding: 0 12px;
+    height: 40px;
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 550;
+    font-size: 13px;
+    border-radius: 8px;
+    transition: background-color 0.14s, color 0.14s;
+  }
+
+  .hypo-settings-nav__btn:hover {
+    background: var(--bg-card);
+    color: var(--text-main);
+  }
+
+  .hypo-settings-nav__btn.is-active {
+    background: var(--purple-dim);
+    color: var(--hypo-accent-text);
+  }
+
+  .hypo-rise {
+    animation: hypo-rise 0.24s var(--ease) both;
+  }
 }
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+/* Keyframes */
+@keyframes hypo-signal {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0.3;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@keyframes hypo-pulse-ring {
+  from {
+    transform: scale(0.85);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.35);
+    opacity: 0;
+  }
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+
+@keyframes hypo-emerge {
+  from {
+    opacity: 0;
+    transform: scale(0.58) rotate(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
 }
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
-  border-radius: 999px;
+
+@keyframes hypo-load-signal {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 229, 255, 0.4);
+
+@keyframes hypo-rise {
+  from {
+    transform: translateY(7px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes hypo-underline {
+  from {
+    transform: scaleX(0.15);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hypo-blink {
+  from {
+    opacity: 0.14;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hypo-modal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.965) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
