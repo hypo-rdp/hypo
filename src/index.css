@@ -845,6 +845,13 @@
     border-color: var(--accent-border);
   }
 
+  .hypo-dock-btn.is-video-active {
+    color: #4ad9a0;
+    background: rgba(74, 217, 160, 0.16);
+    border-color: rgba(74, 217, 160, 0.42);
+    box-shadow: 0 0 14px rgba(74, 217, 160, 0.18);
+  }
+
   .hypo-panel-heading {
     display: flex;
     align-items: center;

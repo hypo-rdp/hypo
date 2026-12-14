@@ -3169,4 +3169,205 @@ describe('UI Component & Architecture Integration Tests', () => {
 
     expect(() => voicePipeline.unlockAudio()).not.toThrow();
   });
+
+  it('supports webcam video calls: TrysteroEngine isolation from RDP screen share, mobile front/back flip, Sidebar participant webcam boxes with close/reopen, and in-Chat video call panel', async () => {
+    const { WebcamManager, formatWebcamError } = await import('../media/webcamManager');
+
+    const stopOrder: string[] = [];
+    const makeFakeVideoTrack = (id: string, facingMode: 'user' | 'environment') =>
+      ({
+        id,
+        kind: 'video',
+        readyState: 'live',
+        stop: vi.fn(() => {
+          stopOrder.push(`stop:${id}`);
+        }),
+        getSettings: () => ({ facingMode, deviceId: `dev-${id}` }),
+        addEventListener: vi.fn(),
+      }) as unknown as MediaStreamTrack;
+
+    const frontTrack = makeFakeVideoTrack('front', 'user');
+    const rearTrack = makeFakeVideoTrack('rear', 'environment');
+    const makeFakeStream = (track: MediaStreamTrack) =>
+      ({
+        id: `stream-${track.id}`,
+        getTracks: () => [track],
+        getVideoTracks: () => [track],
+        getAudioTracks: () => [],
+      }) as unknown as MediaStream;
+
+    const frontStream = makeFakeStream(frontTrack);
+    const rearStream = makeFakeStream(rearTrack);
+
+    const origMediaDevices = navigator.mediaDevices;
+    const getUserMediaMock = vi.fn(async (constraints: MediaStreamConstraints) => {
+      expect(constraints.audio).toBe(false);
+      stopOrder.push(`open:${JSON.stringify(constraints.video)}`);
+      return stopOrder.includes('stop:front') ? rearStream : frontStream;
+    });
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: getUserMediaMock,
+        enumerateDevices: vi.fn(async () => [
+          { kind: 'videoinput', deviceId: 'dev-front', label: 'Front Camera' },
+          { kind: 'videoinput', deviceId: 'dev-rear', label: 'Rear Camera' },
+        ]),
+      },
+    });
+
+    const mgr = new WebcamManager();
+    const res1 = await mgr.start({ facingMode: 'user', deviceId: null });
+    expect(res1.stream).toBe(frontStream);
+    expect(res1.facingMode).toBe('user');
+
+    const res2 = await mgr.start({ facingMode: 'environment', deviceId: null, strictFacingMode: true });
+    expect(res2.stream).toBe(rearStream);
+    expect(res2.facingMode).toBe('environment');
+    const stopFrontIdx = stopOrder.indexOf('stop:front');
+    const openRearIdx = stopOrder.findIndex((x, i) => i > 0 && x.startsWith('open:'));
+    expect(stopFrontIdx).toBeGreaterThan(-1);
+    expect(openRearIdx).toBeGreaterThan(stopFrontIdx);
+    mgr.stop();
+
+    const deniedErr = new Error('denied');
+    deniedErr.name = 'NotAllowedError';
+    expect(formatWebcamError(deniedErr, 'tr')).toContain('Kamera izni reddedildi');
+    const secErr = new Error('https');
+    secErr.name = 'SecurityError';
+    expect(formatWebcamError(secErr, 'tr')).toContain('HTTPS');
+
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: origMediaDevices });
+
+    const webcamSender = {
+      track: frontTrack,
+      replaceTrack: vi.fn(async (t: MediaStreamTrack | null) => {
+        webcamSender.track = t as MediaStreamTrack;
+      }),
+      getParameters: () => ({ encodings: [{}] }),
+      setParameters: vi.fn(async () => {}),
+    };
+    const screenTrack = makeFakeVideoTrack('screen', 'user');
+    const screenSender = {
+      track: screenTrack,
+      replaceTrack: vi.fn(async (t: MediaStreamTrack | null) => {
+        screenSender.track = t as MediaStreamTrack;
+      }),
+      getParameters: () => ({ encodings: [{}] }),
+      setParameters: vi.fn(async () => {}),
+    };
+    const removeTrackMock = vi.fn();
+    const addStreamMock = vi.fn();
+    const removeStreamMock = vi.fn();
+    const fakePc = {
+      getSenders: () => [webcamSender, screenSender],
+      removeTrack: removeTrackMock,
+    } as unknown as RTCPeerConnection;
+
+    const fakeRoom = {
+      makeAction: () => ({ send: vi.fn(async () => {}), onMessage: vi.fn() }),
+      getPeers: () => ({ peer_cam: { connection: fakePc } }),
+      getSelf: async () => ({ peerId: 'self_cam' }),
+      addStream: addStreamMock,
+      removeStream: removeStreamMock,
+      onPeerJoin: () => () => {},
+      onPeerLeave: () => () => {},
+      onPeerStream: () => () => {},
+      leave: () => {},
+    } as unknown as TrysteroRoomLike;
+
+    const eng = new TrysteroEngine({
+      nostr: () => fakeRoom,
+      mqtt: () => fakeRoom,
+      torrent: () => fakeRoom,
+    });
+    await eng.connect({ roomId: 'cam-room', strategy: 'nostr', iceServers: [] });
+    eng.admitPeer('peer_cam');
+
+    eng.publishStream(frontStream, { kind: 'webcam', streamKey: 'webcam', label: 'Self' });
+    eng.publishStream(makeFakeStream(screenTrack), { kind: 'rdp_screen', streamKey: 'rdp_screen:1' }, ['peer_cam']);
+    expect(addStreamMock).toHaveBeenCalledWith(
+      frontStream,
+      expect.objectContaining({ target: ['peer_cam'], metadata: expect.objectContaining({ kind: 'webcam' }) }),
+    );
+
+    eng.unpublishStreamsByKind('rdp_screen');
+    expect(removeTrackMock).toHaveBeenCalledWith(screenSender);
+    expect(removeTrackMock).not.toHaveBeenCalledWith(webcamSender);
+    expect(webcamSender.track).toBe(frontTrack);
+
+    eng.prepareWebcamTrackSwap();
+    await eng.replaceWebcamStream(rearStream, { kind: 'webcam', streamKey: 'webcam', label: 'Self' });
+    expect(webcamSender.replaceTrack).toHaveBeenCalledWith(rearTrack);
+    expect(webcamSender.track).toBe(rearTrack);
+    eng.disconnect();
+
+    const peerCamStream = makeFakeStream(makeFakeVideoTrack('peer-cam', 'user'));
+    useAppStore.setState({
+      connected: true,
+      admissionState: 'admitted',
+      roomId: 'cam-room',
+      webcamActive: true,
+      localWebcamStream: frontStream,
+      webcamFacingMode: 'user',
+      hiddenSidebarWebcams: {},
+      hiddenChatWebcams: {},
+      chatVideoCallOpen: true,
+      chatVideoSpotlightId: null,
+      peers: {
+        peer_cam: {
+          id: 'peer_cam',
+          nickname: 'Zeynep',
+          userColor: '#22D3EE',
+          virtualIp: '10.66.0.2',
+          muted: false,
+          deafened: false,
+          speaking: false,
+          clutch: false,
+          sharingSystemAudio: false,
+          sharingScreen: false,
+          sharingWebcam: true,
+          webcamStream: peerCamStream,
+          screenCount: 0,
+          exposedPorts: [],
+          totpEnabled: false,
+          volume: 1,
+          pan: 0,
+          screenStreams: {},
+        },
+      },
+    });
+
+    const { unmount: unmountSidebar } = render(<Sidebar />);
+    expect(screen.getByTestId('sidebar-webcam-toggle')).toBeTruthy();
+    expect(screen.getByTestId('sidebar-webcam-self')).toBeTruthy();
+    expect(screen.getByTestId('sidebar-webcam-peer_cam')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('sidebar-webcam-close-peer_cam'));
+    expect(screen.queryByTestId('sidebar-webcam-peer_cam')).toBeNull();
+    fireEvent.click(screen.getByTestId('sidebar-webcam-show-peer_cam'));
+    expect(screen.getByTestId('sidebar-webcam-peer_cam')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('sidebar-webcam-close-self'));
+    expect(screen.queryByTestId('sidebar-webcam-self')).toBeNull();
+    fireEvent.click(screen.getByTestId('sidebar-webcam-show-self'));
+    expect(screen.getByTestId('sidebar-webcam-self')).toBeTruthy();
+    unmountSidebar();
+
+    const { unmount: unmountChat } = render(<ChatPanel />);
+    expect(screen.getByTestId('chat-video-bar')).toBeTruthy();
+    expect(screen.getByTestId('chat-video-call-panel')).toBeTruthy();
+    const selfTile = screen.getByTestId('chat-webcam-tile-self');
+    expect(selfTile).toBeTruthy();
+    expect(screen.getByTestId('chat-webcam-tile-peer_cam')).toBeTruthy();
+    const selfVideo = selfTile.querySelector('video');
+    expect(selfVideo?.hasAttribute('playsinline')).toBe(true);
+    expect(selfVideo?.muted).toBe(true);
+
+    fireEvent.click(screen.getByTestId('chat-video-panel-toggle'));
+    expect(screen.queryByTestId('chat-video-call-panel')).toBeNull();
+    fireEvent.click(screen.getByTestId('chat-video-panel-toggle'));
+    expect(screen.getByTestId('chat-video-call-panel')).toBeTruthy();
+    unmountChat();
+  });
 });

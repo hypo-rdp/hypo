@@ -593,7 +593,7 @@ export function detectBrowserH265Support(): boolean {
   );
 }
 
-export type StreamKind = 'voice' | 'system_audio' | 'rdp_screen';
+export type StreamKind = 'voice' | 'system_audio' | 'rdp_screen' | 'webcam';
 
 export interface StreamMeta {
   kind: StreamKind;
@@ -701,6 +701,8 @@ export interface PeerPresence {
   sharingScreen: boolean;
   screenMonitorId?: string;
   screenCount?: number;
+  sharingWebcam?: boolean;
+  webcamFacingMode?: 'user' | 'environment';
   watchingPeerId?: string | null;
   exposedPorts?: ExposedPortInfo[];
   virtualIp?: string;
@@ -1070,6 +1072,8 @@ export class TrysteroEngine {
   private voicePublishedPeers = new Set<string>();
   private voiceSenders = new WeakSet<RTCRtpSender>();
   private voiceTrackRef: MediaStreamTrack | null = null;
+  // Webcam sender tracking (isolates webcam tracks from RDP screen share sweeps & enables seamless camera flip)
+  private webcamSenders = new WeakSet<RTCRtpSender>();
 
   // Security Quarantine Gate: only peers in `admittedPeers` receive streams or pass non-auth actions!
   private admittedPeers = new Set<string>();
@@ -1246,6 +1250,11 @@ export class TrysteroEngine {
           ).catch(() => {});
           if (meta.kind === 'voice') this.voicePublishedPeers.add(peerId);
           this.recordStreamRecipient(key, peerId);
+          if (meta.kind === 'webcam') {
+            window.setTimeout(() => {
+              this.applyWebcamVideoEncoding().catch(() => {});
+            }, 350);
+          }
         } catch {
           // ignore transient WebRTC state
         }
@@ -1998,6 +2007,11 @@ export class TrysteroEngine {
           ).catch(() => {});
           if (meta.kind === 'voice') this.voicePublishedPeers.add(peerId);
           this.recordStreamRecipient(key, peerId);
+          if (meta.kind === 'webcam') {
+            window.setTimeout(() => {
+              this.applyWebcamVideoEncoding().catch(() => {});
+            }, 350);
+          }
         } catch {
           // ignore transient state
         }
@@ -2212,6 +2226,138 @@ export class TrysteroEngine {
           scaleResolutionDownBy: 1.0,
         }).catch(() => {});
       }, 300);
+    } else if (meta.kind === 'webcam') {
+      window.setTimeout(() => {
+        this.applyWebcamVideoEncoding().catch(() => {});
+      }, 300);
+    }
+  }
+
+  private getWebcamTracks(): Set<MediaStreamTrack> {
+    const webcamStream = this.activeStreams.get('webcam')?.stream;
+    return new Set(webcamStream?.getTracks?.() ?? []);
+  }
+
+  private isWebcamSender(sender: RTCRtpSender, webcamTracks?: Set<MediaStreamTrack>): boolean {
+    if (this.webcamSenders.has(sender)) return true;
+    const tracks = webcamTracks ?? this.getWebcamTracks();
+    if (sender.track && tracks.has(sender.track)) {
+      this.webcamSenders.add(sender);
+      return true;
+    }
+    return false;
+  }
+
+  /** Tags active webcam RTCRtpSenders before releasing hardware camera tracks during mobile front/back flip. */
+  public prepareWebcamTrackSwap(): void {
+    if (!this.room) return;
+    const webcamTracks = this.getWebcamTracks();
+    if (webcamTracks.size === 0) return;
+    for (const info of Object.values(this.room.getPeers())) {
+      const pc = info.connection;
+      if (!pc) continue;
+      for (const sender of pc.getSenders()) {
+        if (sender.track && webcamTracks.has(sender.track)) {
+          this.webcamSenders.add(sender);
+        }
+      }
+    }
+  }
+
+  /**
+   * Seamlessly swaps the webcam MediaStreamTrack across all admitted peers (e.g. mobile front <-> back flip
+   * or desktop camera device change) via `RTCRtpSender.replaceTrack` without renegotiating SDP.
+   */
+  public async replaceWebcamStream(newStream: MediaStream, meta: StreamMeta): Promise<void> {
+    const newTrack = newStream.getVideoTracks()[0] ?? null;
+    const existing = this.activeStreams.get('webcam');
+    if (!this.room || !existing || !newTrack) {
+      this.publishStream(newStream, { ...meta, kind: 'webcam', streamKey: 'webcam' });
+      return;
+    }
+
+    const oldTracks = new Set(existing.stream.getTracks?.() ?? []);
+    const peersMap = this.room.getPeers();
+    const targetIds = this.requireAdmissionGate
+      ? Array.from(this.admittedPeers)
+      : Object.keys(peersMap);
+
+    let allReplacedOrAdded = true;
+    for (const peerId of targetIds) {
+      const pc = peersMap[peerId]?.connection;
+      if (!pc) continue;
+      const sender = pc
+        .getSenders()
+        .find((s) => this.webcamSenders.has(s) || Boolean(s.track && oldTracks.has(s.track)));
+      if (sender) {
+        this.webcamSenders.add(sender);
+        try {
+          await sender.replaceTrack(newTrack);
+        } catch {
+          allReplacedOrAdded = false;
+          break;
+        }
+      } else {
+        try {
+          Promise.resolve(
+            this.room.addStream(newStream, {
+              target: peerId,
+              metadata: { ...meta, kind: 'webcam', streamKey: 'webcam' } as unknown as JsonValue,
+            }),
+          ).catch(() => {});
+          this.recordStreamRecipient('webcam', peerId);
+        } catch {
+          allReplacedOrAdded = false;
+          break;
+        }
+      }
+    }
+
+    if (!allReplacedOrAdded) {
+      this.publishStream(newStream, { ...meta, kind: 'webcam', streamKey: 'webcam' });
+      return;
+    }
+
+    this.activeStreams.set('webcam', {
+      stream: newStream,
+      meta: { ...meta, kind: 'webcam', streamKey: 'webcam' },
+      demandDriven: false,
+    });
+
+    window.setTimeout(() => {
+      this.applyWebcamVideoEncoding().catch(() => {});
+    }, 250);
+  }
+
+  /** Caps outgoing webcam bitrate (~1.2 Mbps, 30 FPS) so camera feeds stay smooth without crowding RDP/mobile links. */
+  public async applyWebcamVideoEncoding(
+    maxBitrateBps = 1_200_000,
+    maxFramerate = 30,
+  ): Promise<void> {
+    if (!this.room) return;
+    const webcamTracks = this.getWebcamTracks();
+    if (webcamTracks.size === 0) return;
+
+    for (const info of Object.values(this.room.getPeers())) {
+      const pc = info.connection;
+      if (!pc) continue;
+      for (const sender of pc.getSenders()) {
+        if (!sender.track || !webcamTracks.has(sender.track)) continue;
+        this.webcamSenders.add(sender);
+        try {
+          const p = sender.getParameters();
+          if (!p.encodings || p.encodings.length === 0) {
+            p.encodings = [{}];
+          }
+          const enc = p.encodings[0];
+          enc.maxBitrate = maxBitrateBps;
+          enc.maxFramerate = maxFramerate;
+          p.degradationPreference = 'maintain-framerate';
+          await sender.setParameters(p);
+        } catch {
+          // ignore if browser rejects specific webcam sender parameter
+        }
+      }
     }
   }
 
@@ -2259,8 +2405,9 @@ export class TrysteroEngine {
     this.pausedVideoPeers.add(peerId);
     const pc = this.room?.getPeers()?.[peerId]?.connection;
     if (!pc) return;
+    const webcamTracks = this.getWebcamTracks();
     for (const sender of pc.getSenders()) {
-      if (sender.track?.kind === 'video') {
+      if (sender.track?.kind === 'video' && !this.isWebcamSender(sender, webcamTracks)) {
         sender.replaceTrack(null).catch(() => {});
       }
     }
@@ -2281,9 +2428,11 @@ export class TrysteroEngine {
     }
     if (screenVideoTracks.length === 0) return;
 
+    const webcamTracks = this.getWebcamTracks();
     const transceivers = pc.getTransceivers?.() ?? [];
     let trackIdx = 0;
     for (const tr of transceivers) {
+      if (tr.sender && this.isWebcamSender(tr.sender, webcamTracks)) continue;
       const isVideoTr =
         tr.sender?.track?.kind === 'video' ||
         tr.receiver?.track?.kind === 'video' ||
@@ -2394,15 +2543,23 @@ export class TrysteroEngine {
     const streamTracks = new Set(stream.getTracks?.() ?? []);
     const voiceStream = this.activeStreams.get('voice')?.stream;
     const voiceTracks = new Set(voiceStream?.getAudioTracks?.() ?? []);
+    const webcamTracks = this.getWebcamTracks();
+    const isStoppingWebcam = this.activeStreams.get('webcam')?.stream === stream;
 
     for (const sender of pc.getSenders()) {
       const t = sender.track;
-      const matchesStream = Boolean(t && streamTracks.has(t));
+      const matchesStream =
+        Boolean(t && streamTracks.has(t)) || (isStoppingWebcam && this.webcamSenders.has(sender));
+      const isProtectedWebcam = !isStoppingWebcam && this.isWebcamSender(sender, webcamTracks);
       const matchesScreenKind =
         includeAllVideoAndNonVoiceAudio &&
+        !isProtectedWebcam &&
         Boolean(t && (t.kind === 'video' || (t.kind === 'audio' && !voiceTracks.has(t))));
 
       if (matchesStream || matchesScreenKind) {
+        if (isStoppingWebcam) {
+          this.webcamSenders.delete(sender);
+        }
         try {
           sender.replaceTrack(null).catch(() => {});
         } catch {
@@ -2461,13 +2618,15 @@ export class TrysteroEngine {
         removed = true;
       }
     }
-    // Safety sweep: even if activeStreams was already cleared, ensure zero lingering video senders remain!
+    // Safety sweep: even if activeStreams was already cleared, ensure zero lingering screen video senders remain (preserving active webcam)!
     if (kind === 'rdp_screen' && this.room) {
       const voiceTracks = new Set(this.activeStreams.get('voice')?.stream.getAudioTracks?.() ?? []);
+      const webcamTracks = this.getWebcamTracks();
       for (const info of Object.values(this.room.getPeers())) {
         const pc = info.connection;
         if (!pc) continue;
         for (const sender of pc.getSenders()) {
+          if (this.isWebcamSender(sender, webcamTracks)) continue;
           const t = sender.track;
           if (t && (t.kind === 'video' || (t.kind === 'audio' && !voiceTracks.has(t)))) {
             sender.replaceTrack(null).catch(() => {});
@@ -2499,10 +2658,13 @@ export class TrysteroEngine {
   }): Promise<void> {
     if (!this.room) return;
     const peersMap = this.room.getPeers();
+    const webcamTracks = this.getWebcamTracks();
     for (const [peerId, info] of Object.entries(peersMap)) {
       const pc = info.connection;
       if (!pc) continue;
-      const videoSenders = pc.getSenders().filter((s) => s.track?.kind === 'video');
+      const videoSenders = pc
+        .getSenders()
+        .filter((s) => s.track?.kind === 'video' && !this.isWebcamSender(s, webcamTracks));
       if (videoSenders.length === 0) continue;
 
       const peerCodec =

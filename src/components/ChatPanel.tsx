@@ -3,14 +3,20 @@ import {
   AppWindow,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   ExternalLink,
+  Eye,
   File as FileIcon,
   FileUp,
   FolderOpen,
   LogIn,
   Maximize,
+  Maximize2,
   Mic,
+  MicOff,
+  Minimize2,
   Monitor,
   Paperclip,
   Pause,
@@ -21,8 +27,10 @@ import {
   SlidersHorizontal,
   Smile,
   Square,
+  SwitchCamera,
   Trash2,
   Video,
+  VideoOff,
   Volume2,
   X,
 } from 'lucide-react';
@@ -41,6 +49,7 @@ import {
   VoiceNoteRecorder,
   captureChatScreenshot,
 } from '../media/chatRecorder';
+import { isLikelyMobileDevice } from '../media/webcamManager';
 import { useI18n } from '../i18n/translations';
 import { type ChatAttachmentMeta, trysteroEngine } from '../net/trysteroEngine';
 import { useAppStore } from '../store/useAppStore';
@@ -55,6 +64,7 @@ import {
   parseChatTextSegments,
 } from '../utils/chatMedia';
 import { getRoomUserColor } from '../utils/userColor';
+import { WebcamFeed } from './WebcamFeed';
 
 export function ChatPanel() {
   const {
@@ -63,7 +73,24 @@ export function ChatPanel() {
     roomId,
     peers,
     chatMessages,
+    muted,
+    speaking,
+    webcamActive,
+    webcamBusy,
+    webcamFacingMode,
+    localWebcamStream,
+    videoInputs,
+    hiddenChatWebcams,
+    chatVideoCallOpen,
+    chatVideoSpotlightId,
     joinRoom,
+    toggleMute,
+    toggleWebcam,
+    switchWebcamCamera,
+    toggleChatWebcamHidden,
+    showAllHiddenChatWebcams,
+    setChatVideoCallOpen,
+    setChatVideoSpotlightId,
     setShowSettings,
     sendChatMessage,
     sendChatFilesFromPaths,
@@ -110,6 +137,49 @@ export function ChatPanel() {
   const screenRecRef = useRef<ScreenVideoRecorder | null>(null);
 
   const isAdmitted = connected && admissionState === 'admitted';
+  const selfId = trysteroEngine.selfId;
+  const peerList = Object.values(peers);
+  const canSwitchCamera = isLikelyMobileDevice() || videoInputs.length > 1;
+
+  const videoParticipants: Array<{
+    id: string;
+    name: string;
+    isSelf: boolean;
+    stream?: MediaStream | null;
+    speaking: boolean;
+    muted: boolean;
+    mirror: boolean;
+  }> = [];
+  if (webcamActive) {
+    videoParticipants.push({
+      id: selfId,
+      name: settings.nickname || pick('You', 'Sen'),
+      isSelf: true,
+      stream: localWebcamStream,
+      speaking,
+      muted,
+      mirror: webcamFacingMode === 'user',
+    });
+  }
+  for (const peer of peerList) {
+    if (peer.sharingWebcam || peer.webcamStream) {
+      videoParticipants.push({
+        id: peer.id,
+        name: peer.nickname,
+        isSelf: false,
+        stream: peer.webcamStream,
+        speaking: peer.speaking,
+        muted: peer.muted,
+        mirror: false,
+      });
+    }
+  }
+  const hasActiveVideoCall = videoParticipants.length > 0;
+  const visibleVideoTiles = videoParticipants.filter((vp) => !hiddenChatWebcams[vp.id]);
+  const hiddenVideoTiles = videoParticipants.filter((vp) => Boolean(hiddenChatWebcams[vp.id]));
+  const spotlightTile = chatVideoSpotlightId
+    ? visibleVideoTiles.find((vp) => vp.id === chatVideoSpotlightId) ?? null
+    : null;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -473,6 +543,313 @@ export function ChatPanel() {
         className="hidden"
         onChange={(e) => handleBrowserFilesSelected(e.target.files)}
       />
+
+      {/* In-Chat Video Call Header Bar */}
+      {isAdmitted && (
+        <div
+          data-testid="chat-video-bar"
+          className="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#161621] border border-white/[0.08] shrink-0"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xs font-bold text-[#f6f5fc] truncate">#{roomId || pick('room', 'oda')}</span>
+            {hasActiveVideoCall && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#4ad9a0]/15 border border-[#4ad9a0]/35 text-[#4ad9a0] text-[10.5px] font-bold shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4ad9a0] animate-pulse" />
+                {pick(`Video Call (${videoParticipants.length})`, `Görüntülü Görüşme (${videoParticipants.length})`)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {webcamActive && canSwitchCamera && (
+              <button
+                type="button"
+                disabled={webcamBusy}
+                onClick={() => void switchWebcamCamera()}
+                data-testid="chat-webcam-flip"
+                className="hypo-btn hypo-btn--sm"
+                title={pick('Switch camera (Front/Rear)', 'Kamerayı Değiştir (Ön/Arka)')}
+              >
+                <SwitchCamera className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span className="hidden sm:inline">
+                  {webcamFacingMode === 'user'
+                    ? pick('Rear', 'Arka')
+                    : pick('Front', 'Ön')}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={webcamBusy}
+              onClick={() => void toggleWebcam()}
+              data-testid="chat-webcam-toggle"
+              className={`hypo-btn hypo-btn--sm ${
+                webcamActive
+                  ? 'hypo-btn--danger'
+                  : hasActiveVideoCall
+                    ? '!bg-[#4ad9a0]/18 !text-[#6ee7b7] !border-[#4ad9a0]/40 hover:!bg-[#4ad9a0]/28'
+                    : 'hypo-btn--outline'
+              }`}
+              title={
+                webcamActive
+                  ? pick('Turn off camera', 'Kamerayı Kapat')
+                  : pick('Join with webcam / phone camera', 'Webcam veya telefon kamerası ile görüntülü görüşmeye katıl')
+              }
+            >
+              {webcamActive ? (
+                <>
+                  <VideoOff className="w-3.5 h-3.5" />
+                  <span>{pick('Stop Camera', 'Kamerayı Kapat')}</span>
+                </>
+              ) : (
+                <>
+                  <Video className="w-3.5 h-3.5" />
+                  <span>
+                    {hasActiveVideoCall
+                      ? pick('Join Video', 'Kamerayla Katıl')
+                      : pick('Video Call', 'Görüntülü Görüşme')}
+                  </span>
+                </>
+              )}
+            </button>
+
+            {hasActiveVideoCall && (
+              <button
+                type="button"
+                onClick={() => setChatVideoCallOpen(!chatVideoCallOpen)}
+                data-testid="chat-video-panel-toggle"
+                className="hypo-icon-btn w-8 h-8"
+                title={
+                  chatVideoCallOpen
+                    ? pick('Hide video panel', 'Görüntülü görüşme panelini gizle')
+                    : pick('Show video panel', 'Görüntülü görüşme panelini göster')
+                }
+                aria-label={
+                  chatVideoCallOpen
+                    ? pick('Hide video panel', 'Görüntülü görüşme panelini gizle')
+                    : pick('Show video panel', 'Görüntülü görüşme panelini göster')
+                }
+              >
+                {chatVideoCallOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* In-Chat Active Video Call Stage */}
+      {isAdmitted && hasActiveVideoCall && chatVideoCallOpen && (
+        <section
+          data-testid="chat-video-call-panel"
+          aria-label={pick('Video call', 'Görüntülü görüşme')}
+          className="rounded-xl bg-[#14141e] border border-[var(--accent-border)]/70 p-2 sm:p-2.5 shrink-0 space-y-2 shadow-[0_8px_28px_rgba(0,0,0,0.35)]"
+        >
+          {visibleVideoTiles.length === 0 ? (
+            <div className="py-3 px-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#c2c1d1]">
+              <span>
+                {pick(
+                  'All camera tiles are hidden in chat.',
+                  'Sohbetteki tüm kamera görüntüleri gizlendi.',
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => showAllHiddenChatWebcams()}
+                className="hypo-btn hypo-btn--sm hypo-btn--outline"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                {pick('Show cameras', 'Kameraları Göster')}
+              </button>
+            </div>
+          ) : spotlightTile ? (
+            <div className="space-y-2">
+              <div
+                data-testid={`chat-webcam-tile-${spotlightTile.isSelf ? 'self' : spotlightTile.id}`}
+                className={`relative w-full aspect-video max-h-[34dvh] sm:max-h-[40dvh] rounded-lg overflow-hidden bg-black border transition ${
+                  spotlightTile.speaking && !spotlightTile.muted
+                    ? 'border-[#4ad9a0] shadow-[0_0_0_1px_rgba(74,217,160,0.45)]'
+                    : 'border-white/12'
+                }`}
+              >
+                <WebcamFeed
+                  stream={spotlightTile.stream}
+                  mirror={spotlightTile.mirror}
+                  label={spotlightTile.name}
+                />
+                <div className="absolute bottom-2 left-2 flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-xs text-[11px] font-semibold text-[#f6f5fc]">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      spotlightTile.speaking && !spotlightTile.muted ? 'bg-[#4ad9a0]' : 'bg-[var(--accent)]'
+                    }`}
+                  />
+                  <span className="truncate max-w-[160px]">
+                    {spotlightTile.name}
+                    {spotlightTile.isSelf ? ` (${pick('You', 'Sen')})` : ''}
+                  </span>
+                  {spotlightTile.muted && <MicOff className="w-3 h-3 text-[#ff8b9c] shrink-0" />}
+                </div>
+                <div className="absolute top-2 right-2 flex items-center gap-1">
+                  {spotlightTile.isSelf && canSwitchCamera && (
+                    <button
+                      type="button"
+                      disabled={webcamBusy}
+                      onClick={() => void switchWebcamCamera()}
+                      className="p-1.5 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                      title={pick('Switch camera', 'Kamerayı Değiştir')}
+                    >
+                      <SwitchCamera className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setChatVideoSpotlightId(null)}
+                    className="p-1.5 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                    title={pick('Grid view', 'Izgara görünümü')}
+                  >
+                    <Minimize2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleChatWebcamHidden(spotlightTile.id)}
+                    className="p-1.5 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                    title={pick('Hide camera', 'Kamerayı gizle')}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {visibleVideoTiles.length > 1 && (
+                <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                  {visibleVideoTiles
+                    .filter((vp) => vp.id !== spotlightTile.id)
+                    .map((vp) => (
+                      <button
+                        key={vp.id}
+                        type="button"
+                        onClick={() => setChatVideoSpotlightId(vp.id)}
+                        className={`relative shrink-0 w-28 sm:w-32 aspect-video rounded-lg overflow-hidden bg-black border transition ${
+                          vp.speaking && !vp.muted
+                            ? 'border-[#4ad9a0]'
+                            : 'border-white/12 hover:border-[var(--accent)]'
+                        }`}
+                      >
+                        <WebcamFeed stream={vp.stream} mirror={vp.mirror} compact label={vp.name} />
+                        <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-semibold text-[#f6f5fc] truncate max-w-[90%]">
+                          {vp.name}
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div
+              className={
+                visibleVideoTiles.length === 1
+                  ? 'max-w-[380px] mx-auto w-full'
+                  : visibleVideoTiles.length === 2
+                    ? 'grid grid-cols-2 gap-2'
+                    : 'grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[36dvh] sm:max-h-[40dvh] overflow-y-auto'
+              }
+            >
+              {visibleVideoTiles.map((vp) => (
+                <div
+                  key={vp.id}
+                  data-testid={`chat-webcam-tile-${vp.isSelf ? 'self' : vp.id}`}
+                  className={`relative w-full aspect-video ${
+                    visibleVideoTiles.length <= 2 ? 'max-h-[28dvh] sm:max-h-[32dvh]' : 'max-h-[22dvh]'
+                  } rounded-lg overflow-hidden bg-black border transition group ${
+                    vp.speaking && !vp.muted
+                      ? 'border-[#4ad9a0] shadow-[0_0_0_1px_rgba(74,217,160,0.45)]'
+                      : 'border-white/12'
+                  }`}
+                >
+                  <WebcamFeed stream={vp.stream} mirror={vp.mirror} compact={visibleVideoTiles.length > 2} label={vp.name} />
+                  <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/65 backdrop-blur-xs text-[10.5px] font-semibold text-[#f6f5fc] max-w-[calc(100%-12px)]">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        vp.speaking && !vp.muted ? 'bg-[#4ad9a0]' : 'bg-[var(--accent)]'
+                      }`}
+                    />
+                    <span className="truncate">
+                      {vp.name}
+                      {vp.isSelf ? ` (${pick('You', 'Sen')})` : ''}
+                    </span>
+                    {vp.muted && <MicOff className="w-3 h-3 text-[#ff8b9c] shrink-0" />}
+                  </div>
+                  <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                    {vp.isSelf && canSwitchCamera && (
+                      <button
+                        type="button"
+                        disabled={webcamBusy}
+                        onClick={() => void switchWebcamCamera()}
+                        className="p-1 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                        title={pick('Switch camera (Front/Rear)', 'Kamerayı Değiştir (Ön/Arka)')}
+                        aria-label={pick('Switch camera', 'Kamerayı Değiştir')}
+                      >
+                        <SwitchCamera className="w-3 h-3" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setChatVideoSpotlightId(vp.id)}
+                      className="p-1 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                      title={pick('Focus camera', 'Kamerayı büyüt')}
+                      aria-label={pick('Focus camera', 'Kamerayı büyüt')}
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleChatWebcamHidden(vp.id)}
+                      data-testid={`chat-webcam-close-${vp.isSelf ? 'self' : vp.id}`}
+                      className="p-1 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                      title={pick('Hide camera', 'Kamerayı kapat')}
+                      aria-label={pick('Hide camera', 'Kamerayı kapat')}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Call quick actions & hidden camera restore */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => toggleMute()}
+                className={`px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition ${
+                  muted
+                    ? 'bg-[#ff5775]/18 border-[#ff6d85]/40 text-[#ffadb9]'
+                    : 'bg-[#1d1d28] border-white/10 text-[#c2c1d1] hover:text-[#f6f5fc]'
+                }`}
+              >
+                {muted ? <MicOff className="w-3 h-3" /> : <Mic className="w-3 h-3 text-[#4ad9a0]" />}
+                <span>{muted ? pick('Muted', 'Mikrofon Kapalı') : pick('Mic On', 'Mikrofon Açık')}</span>
+              </button>
+            </div>
+
+            {hiddenVideoTiles.length > 0 && (
+              <button
+                type="button"
+                onClick={() => showAllHiddenChatWebcams()}
+                className="px-2 py-1 rounded-lg bg-[var(--purple-dim)] border border-[var(--accent-border)] text-[var(--hypo-accent-text)] font-semibold flex items-center gap-1 hover:brightness-110 transition"
+              >
+                <Eye className="w-3 h-3" />
+                {pick(
+                  `Show hidden (${hiddenVideoTiles.length})`,
+                  `Gizlenenleri göster (${hiddenVideoTiles.length})`,
+                )}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Messages Feed */}
       <div className="flex-1 overflow-y-auto space-y-2.5 px-1">

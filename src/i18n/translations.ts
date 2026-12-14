@@ -67,6 +67,8 @@ export const TRANSLATIONS = {
     'sidebar.undeafen': 'Undeafen',
     'sidebar.clutch': 'Clutch Mode',
     'sidebar.pttHold': 'Push-to-Talk',
+    'sidebar.videoCall': 'Video Call',
+    'sidebar.stopCamera': 'Stop Camera',
 
     // Stage / RDP
     'stage.viewerMode': 'Viewer Mode',
@@ -194,6 +196,8 @@ export const TRANSLATIONS = {
     'sidebar.undeafen': 'Sesi Geri Aç',
     'sidebar.clutch': 'Odak Modu',
     'sidebar.pttHold': 'Bas-Konuş',
+    'sidebar.videoCall': 'Görüntülü Görüşme',
+    'sidebar.stopCamera': 'Kamerayı Kapat',
 
     // Stage / RDP
     'stage.viewerMode': 'İzleyici Modu',

@@ -12,6 +12,7 @@ import {
   Keyboard,
   Lock,
   LogOut,
+  Maximize2,
   Mic,
   MicOff,
   Monitor,
@@ -21,17 +22,22 @@ import {
   Settings,
   Shield,
   Sliders,
+  SwitchCamera,
   UserCheck,
   Users,
+  Video,
+  VideoOff,
   Volume2,
   X,
   Zap,
 } from 'lucide-react';
 import { type HotkeyBinding, type SignalingStrategy, isTauriEnv } from '../bridge/tauri';
 import { useI18n } from '../i18n/translations';
+import { isLikelyMobileDevice } from '../media/webcamManager';
 import { trysteroEngine } from '../net/trysteroEngine';
 import { useAppStore } from '../store/useAppStore';
 import { assignRoomUserColors } from '../utils/userColor';
+import { WebcamFeed } from './WebcamFeed';
 
 const MIN_SIDEBAR_WIDTH = 220;
 const MAX_SIDEBAR_WIDTH = 480;
@@ -80,6 +86,12 @@ export function Sidebar({
     watchingPeerId,
     rdpControllingPeerId,
     rdpControlPendingFor,
+    webcamActive,
+    webcamBusy,
+    webcamFacingMode,
+    localWebcamStream,
+    videoInputs,
+    hiddenSidebarWebcams,
     peers,
     joinRoom,
     retryRoomDiscovery,
@@ -89,6 +101,12 @@ export function Sidebar({
     toggleMute,
     toggleDeafen,
     toggleClutch,
+    toggleWebcam,
+    stopWebcam,
+    switchWebcamCamera,
+    toggleSidebarWebcamHidden,
+    setChatVideoCallOpen,
+    setChatVideoSpotlightId,
     setPeerMix,
     approveWatchPeer,
     requestRdpControl,
@@ -174,6 +192,7 @@ export function Sidebar({
   const roomColors = assignRoomUserColors([selfId, ...peerList.map((p) => p.id)]);
   const selfTheme = roomColors[selfId];
   const participantCount = connected && admissionState === 'admitted' ? peerList.length + 1 : 0;
+  const canSwitchCamera = isLikelyMobileDevice() || videoInputs.length > 1;
 
   const handleCopyInvite = () => {
     const info = `${pick('Room', 'Oda')}: ${roomId}${passInput ? ` | ${pick('Password', 'Şifre')}: ${passInput}` : ''} | ${activeStrategy.toUpperCase()}`;
@@ -410,8 +429,86 @@ export function Sidebar({
                           PTT
                         </span>
                       )}
+                      {webcamActive && hiddenSidebarWebcams[selfId] && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSidebarWebcamHidden(selfId)}
+                          data-testid="sidebar-webcam-show-self"
+                          className="p-1 rounded-md bg-[#4ad9a0]/18 text-[#4ad9a0] hover:bg-[#4ad9a0]/30 border border-[#4ad9a0]/35 transition"
+                          title={pick('Show camera preview', 'Kamera ekranını göster')}
+                          aria-label={pick('Show camera preview', 'Kamera ekranını göster')}
+                        >
+                          <Video className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
                   </div>
+
+                  {/* Self Webcam Screen — exact width of participant card box */}
+                  {webcamActive && !hiddenSidebarWebcams[selfId] && (
+                    <div
+                      data-testid="sidebar-webcam-self"
+                      className="mt-2 relative w-full aspect-video rounded-lg overflow-hidden bg-black border border-white/10 group"
+                    >
+                      <WebcamFeed
+                        stream={localWebcamStream}
+                        mirror={webcamFacingMode === 'user'}
+                        compact
+                        label={settings.nickname}
+                      />
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/65 backdrop-blur-xs text-[9px] font-bold text-[#4ad9a0] flex items-center gap-1 pointer-events-none">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#4ad9a0]" />
+                        CAM
+                      </span>
+                      <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                        {canSwitchCamera && (
+                          <button
+                            type="button"
+                            disabled={webcamBusy}
+                            onClick={() => void switchWebcamCamera()}
+                            className="p-1 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                            title={pick('Switch camera (Front/Rear)', 'Kamerayı Değiştir (Ön/Arka)')}
+                            aria-label={pick('Switch camera', 'Kamerayı Değiştir')}
+                          >
+                            <SwitchCamera className="w-3 h-3" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setChatVideoCallOpen(true);
+                            setChatVideoSpotlightId(selfId);
+                            setActiveTab('chat');
+                            onCloseDrawer?.();
+                          }}
+                          className="p-1 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                          title={pick('Open in Chat video call', 'Sohbet görüntülü görüşmesinde büyüt')}
+                          aria-label={pick('Open in Chat video call', 'Sohbet görüntülü görüşmesinde büyüt')}
+                        >
+                          <Maximize2 className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleSidebarWebcamHidden(selfId)}
+                          data-testid="sidebar-webcam-close-self"
+                          className="p-1 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                          title={pick('Close camera preview', 'Kamera ekranını kapat')}
+                          aria-label={pick('Close camera preview', 'Kamera ekranını kapat')}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => stopWebcam()}
+                          className="p-1 rounded-md bg-[#ff5775]/80 hover:bg-[#ff5775] text-white backdrop-blur-xs transition"
+                          title={pick('Turn off camera', 'Kamerayı kapat')}
+                          aria-label={pick('Turn off camera', 'Kamerayı kapat')}
+                        >
+                          <VideoOff className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -542,6 +639,19 @@ export function Sidebar({
                           </button>
                         )}
 
+                        {(peer.sharingWebcam || peer.webcamStream) && hiddenSidebarWebcams[peer.id] && (
+                          <button
+                            type="button"
+                            onClick={() => toggleSidebarWebcamHidden(peer.id)}
+                            data-testid={`sidebar-webcam-show-${peer.id}`}
+                            className="p-1 rounded-md bg-[#4ad9a0]/18 text-[#4ad9a0] hover:bg-[#4ad9a0]/30 border border-[#4ad9a0]/35 transition"
+                            title={pick('Show camera', 'Kamerayı Göster')}
+                            aria-label={`${pick('Show camera', 'Kamerayı Göster')} — ${peer.nickname}`}
+                          >
+                            <Video className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => setExpandedPeer(isOpen ? null : peer.id)}
@@ -556,6 +666,50 @@ export function Sidebar({
                         </button>
                       </div>
                     </div>
+
+                    {/* Remote Peer Webcam Screen — exact width of participant card box */}
+                    {(peer.sharingWebcam || peer.webcamStream) && !hiddenSidebarWebcams[peer.id] && (
+                      <div
+                        data-testid={`sidebar-webcam-${peer.id}`}
+                        className="mt-2 relative w-full aspect-video rounded-lg overflow-hidden bg-black border border-white/10 group"
+                      >
+                        <WebcamFeed
+                          stream={peer.webcamStream}
+                          compact
+                          label={peer.nickname}
+                        />
+                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/65 backdrop-blur-xs text-[9px] font-bold text-[#4ad9a0] flex items-center gap-1 pointer-events-none">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#4ad9a0]" />
+                          CAM
+                        </span>
+                        <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChatVideoCallOpen(true);
+                              setChatVideoSpotlightId(peer.id);
+                              setActiveTab('chat');
+                              onCloseDrawer?.();
+                            }}
+                            className="p-1 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                            title={pick('Open in Chat video call', 'Sohbet görüntülü görüşmesinde büyüt')}
+                            aria-label={`${pick('Enlarge camera', 'Kamerayı büyüt')} — ${peer.nickname}`}
+                          >
+                            <Maximize2 className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleSidebarWebcamHidden(peer.id)}
+                            data-testid={`sidebar-webcam-close-${peer.id}`}
+                            className="p-1 rounded-md bg-black/65 hover:bg-black/85 text-[#f6f5fc] backdrop-blur-xs transition"
+                            title={pick('Close camera preview', 'Kamera ekranını kapat')}
+                            aria-label={`${pick('Close camera preview', 'Kamera ekranını kapat')} — ${peer.nickname}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {isOpen && (
                       <div className="mt-2.5 p-2.5 rounded-lg bg-[#101016] border border-[var(--accent-border)] space-y-2 text-[11px]">
@@ -768,7 +922,7 @@ export function Sidebar({
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-4 gap-1.5">
+        <div className="mt-3 grid grid-cols-5 gap-1.5">
           <button
             type="button"
             onClick={toggleMute}
@@ -778,6 +932,27 @@ export function Sidebar({
             className={`hypo-dock-btn ${muted ? 'is-danger' : ''}`}
           >
             {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void toggleWebcam()}
+            disabled={webcamBusy}
+            aria-pressed={webcamActive}
+            data-testid="sidebar-webcam-toggle"
+            title={
+              webcamActive
+                ? pick('Turn off camera', 'Kamerayı Kapat')
+                : pick('Start video call (Webcam)', 'Görüntülü Görüşme (Kamera Aç)')
+            }
+            aria-label={
+              webcamActive
+                ? pick('Turn off camera', 'Kamerayı Kapat')
+                : pick('Start video call (Webcam)', 'Görüntülü Görüşme (Kamera Aç)')
+            }
+            className={`hypo-dock-btn ${webcamActive ? 'is-video-active' : ''}`}
+          >
+            {webcamActive ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
           </button>
 
           <button

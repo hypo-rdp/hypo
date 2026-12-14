@@ -97,6 +97,15 @@ import {
 import { systemAudioBridge } from '../media/systemAudioBridge';
 import { type AudioDeviceOption, VoicePipeline, voicePipeline } from '../media/voicePipeline';
 import {
+  type VideoDeviceOption,
+  type WebcamFacingMode,
+  formatWebcamError,
+  getSavedWebcamDeviceId,
+  isLikelyMobileDevice,
+  saveWebcamDeviceId,
+  webcamManager,
+} from '../media/webcamManager';
+import {
   computeRoomAuthProof,
   generateAuthNonce,
   verifyRoomAuthProof,
@@ -175,12 +184,15 @@ export interface PeerState {
   sharingScreen: boolean;
   screenMonitorId?: string;
   screenCount: number;
+  sharingWebcam?: boolean;
+  webcamFacingMode?: WebcamFacingMode;
   watchingPeerId?: string | null;
   exposedPorts: ExposedPortInfo[];
   totpEnabled: boolean;
   volume: number;
   pan: number;
   voiceStream?: MediaStream;
+  webcamStream?: MediaStream;
   screenStreams: Record<string, RemoteScreenEntry>;
 }
 
@@ -278,6 +290,18 @@ interface AppStoreState {
   micLevel: number;
   pttActive: boolean;
 
+  // Webcam / Mobile Video Call state
+  videoInputs: VideoDeviceOption[];
+  selectedWebcamDeviceId: string | null;
+  webcamActive: boolean;
+  webcamBusy: boolean;
+  webcamFacingMode: WebcamFacingMode;
+  localWebcamStream: MediaStream | null;
+  hiddenSidebarWebcams: Record<string, boolean>;
+  hiddenChatWebcams: Record<string, boolean>;
+  chatVideoCallOpen: boolean;
+  chatVideoSpotlightId: string | null;
+
   // Screen & RDP state (100% Native Rust -> WebRTC Auto Best / Viewer-Selectable Codec)
   monitors: MonitorInfo[];
   capturableWindows: CapturableWindowInfo[];
@@ -351,6 +375,19 @@ interface AppStoreState {
 
   refreshAudioDevices: () => Promise<void>;
   toggleMicTest: () => Promise<void>;
+
+  refreshVideoDevices: () => Promise<void>;
+  setSelectedWebcamDevice: (deviceId: string | null) => Promise<void>;
+  startWebcam: (options?: { facingMode?: WebcamFacingMode; deviceId?: string | null }) => Promise<void>;
+  stopWebcam: () => void;
+  toggleWebcam: () => Promise<void>;
+  switchWebcamCamera: () => Promise<void>;
+  toggleSidebarWebcamHidden: (id: string) => void;
+  setSidebarWebcamHidden: (id: string, hidden: boolean) => void;
+  toggleChatWebcamHidden: (id: string) => void;
+  showAllHiddenChatWebcams: () => void;
+  setChatVideoCallOpen: (open: boolean) => void;
+  setChatVideoSpotlightId: (id: string | null) => void;
 
   joinRoom: (roomId: string, password: string, strategy?: SignalingStrategy) => Promise<void>;
   retryRoomDiscovery: (switchStrategy?: boolean) => Promise<void>;
@@ -558,6 +595,8 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       sharingScreen: st.sharingScreen,
       screenMonitorId: st.selectedMonitorId,
       screenCount: st.localScreens.length,
+      sharingWebcam: st.webcamActive,
+      webcamFacingMode: st.webcamFacingMode,
       watchingPeerId: st.watchingPeerId,
       exposedPorts: st.exposedPorts,
       virtualIp: getEffectiveVirtualIp(st),
@@ -2242,6 +2281,17 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     micLevel: 0,
     pttActive: false,
 
+    videoInputs: [],
+    selectedWebcamDeviceId: getSavedWebcamDeviceId(),
+    webcamActive: false,
+    webcamBusy: false,
+    webcamFacingMode: 'user',
+    localWebcamStream: null,
+    hiddenSidebarWebcams: {},
+    hiddenChatWebcams: {},
+    chatVideoCallOpen: false,
+    chatVideoSpotlightId: null,
+
     monitors: [],
     capturableWindows: [],
     showSourcePicker: false,
@@ -2477,11 +2527,18 @@ export const useAppStore = create<AppStoreState>((set, get) => {
             delete nextApproved[peerId];
             const nextDismissed = { ...s.dismissedWatchPeers };
             delete nextDismissed[peerId];
+            const nextHiddenSidebar = { ...s.hiddenSidebarWebcams };
+            delete nextHiddenSidebar[peerId];
+            const nextHiddenChat = { ...s.hiddenChatWebcams };
+            delete nextHiddenChat[peerId];
             return {
               peers: nextPeers,
               pendingJoinRequests: nextPending,
               approvedWatchPeers: nextApproved,
               dismissedWatchPeers: nextDismissed,
+              hiddenSidebarWebcams: nextHiddenSidebar,
+              hiddenChatWebcams: nextHiddenChat,
+              chatVideoSpotlightId: s.chatVideoSpotlightId === peerId ? null : s.chatVideoSpotlightId,
               streamViewers: s.streamViewers.filter((id) => id !== peerId),
               watchingPeerId: s.watchingPeerId === peerId ? null : s.watchingPeerId,
               zoomedScreenTarget: s.watchingPeerId === peerId ? null : s.zoomedScreenTarget,
@@ -2945,6 +3002,25 @@ export const useAppStore = create<AppStoreState>((set, get) => {
             if (meta.kind === 'voice') {
               updated.voiceStream = stream;
               voicePipeline.attachRemoteStream(`voice:${peerId}`, stream, prev.volume, prev.pan);
+            } else if (meta.kind === 'webcam') {
+              updated.webcamStream = stream;
+              updated.sharingWebcam = true;
+              const vTrack = stream.getVideoTracks()[0];
+              if (vTrack) {
+                const capturedStream = stream;
+                vTrack.addEventListener('ended', () => {
+                  set((cur) => {
+                    const p = cur.peers[peerId];
+                    if (!p || p.webcamStream !== capturedStream) return cur;
+                    return {
+                      peers: {
+                        ...cur.peers,
+                        [peerId]: { ...p, webcamStream: undefined },
+                      },
+                    };
+                  });
+                });
+              }
             } else if (meta.kind === 'rdp_screen') {
               const sk = meta.streamKey || `rdp_screen:${stream.id}`;
               const backupMap = webrtcScreenStreamsBackup.get(peerId) ?? {};
@@ -2973,6 +3049,8 @@ export const useAppStore = create<AppStoreState>((set, get) => {
             }
             const alreadyApproved = Boolean(s.approvedWatchPeers[peerId]);
             const autoWatch = (!requireApproval || s.rdpControllingPeerId === peerId) && meta.kind === 'rdp_screen';
+            const wasVideoActive =
+              s.webcamActive || Object.values(s.peers).some((p) => Boolean(p.sharingWebcam || p.webcamStream));
             return {
               peers: { ...s.peers, [peerId]: updated },
               approvedWatchPeers:
@@ -2980,7 +3058,11 @@ export const useAppStore = create<AppStoreState>((set, get) => {
                   ? { ...s.approvedWatchPeers, [peerId]: true }
                   : s.approvedWatchPeers,
               watchingPeerId:
-                (autoWatch || alreadyApproved) && !s.watchingPeerId ? peerId : s.watchingPeerId,
+                meta.kind === 'rdp_screen' && (autoWatch || alreadyApproved) && !s.watchingPeerId
+                  ? peerId
+                  : s.watchingPeerId,
+              chatVideoCallOpen:
+                meta.kind === 'webcam' && !wasVideoActive ? true : s.chatVideoCallOpen,
             };
           });
           if (meta.kind === 'rdp_screen') {
@@ -2997,6 +3079,9 @@ export const useAppStore = create<AppStoreState>((set, get) => {
           const prevPeer = get().peers[peerId];
           const justStartedSharing = !prevPeer?.sharingScreen && presence.sharingScreen;
           const justStoppedSharing = prevPeer?.sharingScreen && !presence.sharingScreen;
+          const peerSharingWebcam = Boolean(presence.sharingWebcam);
+          const justStartedWebcam = !prevPeer?.sharingWebcam && peerSharingWebcam;
+          const justStoppedWebcam = Boolean(prevPeer?.sharingWebcam) && !peerSharingWebcam;
 
           set((s) => {
             const prev = s.peers[peerId] ?? {
@@ -3011,6 +3096,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
               clutch: false,
               sharingSystemAudio: false,
               sharingScreen: false,
+              sharingWebcam: false,
               screenCount: 0,
               exposedPorts: [],
               totpEnabled: false,
@@ -3032,6 +3118,9 @@ export const useAppStore = create<AppStoreState>((set, get) => {
               sharingScreen: presence.sharingScreen,
               screenMonitorId: presence.screenMonitorId,
               screenCount: presence.screenCount ?? prev.screenCount,
+              sharingWebcam: peerSharingWebcam,
+              webcamFacingMode: presence.webcamFacingMode ?? prev.webcamFacingMode,
+              webcamStream: peerSharingWebcam ? prev.webcamStream : undefined,
               watchingPeerId: presence.watchingPeerId ?? null,
               exposedPorts: presence.exposedPorts ?? [],
               totpEnabled: Boolean(presence.totpEnabled),
@@ -3040,8 +3129,15 @@ export const useAppStore = create<AppStoreState>((set, get) => {
 
             const nextApproved = { ...s.approvedWatchPeers };
             const nextDismissed = { ...s.dismissedWatchPeers };
+            const nextHiddenSidebar = { ...s.hiddenSidebarWebcams };
+            const nextHiddenChat = { ...s.hiddenChatWebcams };
             let nextWatching = s.watchingPeerId;
             let nextZoom = s.zoomedScreenTarget;
+
+            if (justStartedWebcam) {
+              delete nextHiddenSidebar[peerId];
+              delete nextHiddenChat[peerId];
+            }
 
             if (justStoppedSharing) {
               delete nextApproved[peerId];
@@ -3059,10 +3155,26 @@ export const useAppStore = create<AppStoreState>((set, get) => {
               peers: { ...s.peers, [peerId]: updated },
               approvedWatchPeers: nextApproved,
               dismissedWatchPeers: nextDismissed,
+              hiddenSidebarWebcams: nextHiddenSidebar,
+              hiddenChatWebcams: nextHiddenChat,
+              chatVideoCallOpen: justStartedWebcam ? true : s.chatVideoCallOpen,
+              chatVideoSpotlightId:
+                justStoppedWebcam && s.chatVideoSpotlightId === peerId
+                  ? null
+                  : s.chatVideoSpotlightId,
               watchingPeerId: nextWatching,
               zoomedScreenTarget: nextZoom,
             };
           });
+
+          if (justStartedWebcam) {
+            const lang = get().settings.ui.language === 'tr' ? 'tr' : 'en';
+            get().showToast(
+              lang === 'tr'
+                ? `${presence.nickname} görüntülü görüşmeye katıldı.`
+                : `${presence.nickname} turned on their camera.`,
+            );
+          }
 
           if (justStoppedSharing) {
             webrtcScreenStreamsBackup.delete(peerId);
@@ -4329,6 +4441,188 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       set({ micTestEnabled: next });
     },
 
+    refreshVideoDevices: async () => {
+      try {
+        const videoInputs = await webcamManager.listVideoInputs();
+        set({ videoInputs });
+      } catch {
+        // ignore
+      }
+    },
+
+    setSelectedWebcamDevice: async (deviceId) => {
+      saveWebcamDeviceId(deviceId);
+      set({ selectedWebcamDeviceId: deviceId });
+      if (get().webcamActive) {
+        await get().startWebcam({ deviceId });
+      }
+    },
+
+    startWebcam: async (options) => {
+      const st = get();
+      const lang = st.settings.ui.language === 'tr' ? 'tr' : 'en';
+      if (!st.connected || st.admissionState !== 'admitted') {
+        st.showToast(
+          lang === 'tr'
+            ? 'Görüntülü görüşme için önce bir odaya bağlanın.'
+            : 'Join a room first to start a video call.',
+        );
+        return;
+      }
+      if (st.webcamBusy) return;
+
+      // Unlock mobile WebAudio playback synchronously inside the user gesture
+      voicePipeline.unlockAudio();
+      const wasActive = st.webcamActive;
+      if (wasActive) {
+        trysteroEngine.prepareWebcamTrackSwap();
+      }
+      set({ webcamBusy: true });
+
+      try {
+        const requestedDeviceId =
+          options?.deviceId !== undefined ? options.deviceId : st.selectedWebcamDeviceId;
+        const requestedFacing = options?.facingMode ?? st.webcamFacingMode;
+        const result = await webcamManager.start({
+          facingMode: requestedFacing,
+          deviceId: requestedDeviceId,
+          strictFacingMode: Boolean(options?.facingMode && requestedDeviceId === null),
+          onEnded: () => {
+            get().stopWebcam();
+          },
+        });
+
+        const meta: StreamMeta = {
+          kind: 'webcam',
+          streamKey: 'webcam',
+          label: get().settings.nickname,
+        };
+
+        if (wasActive) {
+          await trysteroEngine.replaceWebcamStream(result.stream, meta);
+        } else {
+          trysteroEngine.publishStream(result.stream, meta, null, { demandDriven: false });
+        }
+
+        const selfId = trysteroEngine.selfId;
+        set((s) => {
+          const nextHiddenSidebar = { ...s.hiddenSidebarWebcams };
+          const nextHiddenChat = { ...s.hiddenChatWebcams };
+          delete nextHiddenSidebar[selfId];
+          delete nextHiddenChat[selfId];
+          return {
+            webcamActive: true,
+            webcamBusy: false,
+            webcamFacingMode: result.facingMode,
+            selectedWebcamDeviceId: result.deviceId ?? s.selectedWebcamDeviceId,
+            localWebcamStream: result.stream,
+            hiddenSidebarWebcams: nextHiddenSidebar,
+            hiddenChatWebcams: nextHiddenChat,
+            chatVideoCallOpen: true,
+          };
+        });
+
+        pushPresence();
+        void get().refreshVideoDevices();
+      } catch (err) {
+        set({ webcamBusy: false });
+        if (!webcamManager.isActive() && wasActive) {
+          get().stopWebcam();
+        }
+        get().showToast(formatWebcamError(err, lang));
+      }
+    },
+
+    stopWebcam: () => {
+      const wasActive = get().webcamActive || Boolean(get().localWebcamStream);
+      trysteroEngine.unpublishStream('webcam');
+      webcamManager.stop();
+      const selfId = trysteroEngine.selfId;
+      set((s) => ({
+        webcamActive: false,
+        webcamBusy: false,
+        localWebcamStream: null,
+        chatVideoSpotlightId: s.chatVideoSpotlightId === selfId ? null : s.chatVideoSpotlightId,
+      }));
+      if (wasActive) {
+        pushPresence();
+      }
+    },
+
+    toggleWebcam: async () => {
+      if (get().webcamActive) {
+        get().stopWebcam();
+      } else {
+        await get().startWebcam();
+      }
+    },
+
+    switchWebcamCamera: async () => {
+      const st = get();
+      if (!st.webcamActive || st.webcamBusy) return;
+      const devices = st.videoInputs.length > 0 ? st.videoInputs : await webcamManager.listVideoInputs();
+      if (devices.length > 0 && st.videoInputs.length === 0) {
+        set({ videoInputs: devices });
+      }
+
+      // On mobile phones/tablets, toggle front ('user') <-> rear ('environment') camera via facingMode
+      if (isLikelyMobileDevice() || devices.length <= 1) {
+        const nextFacing: WebcamFacingMode = st.webcamFacingMode === 'user' ? 'environment' : 'user';
+        await get().startWebcam({ facingMode: nextFacing, deviceId: null });
+        return;
+      }
+
+      // On desktop with multiple webcams, cycle to the next available camera device
+      const currentIdx = devices.findIndex((d) => d.deviceId === st.selectedWebcamDeviceId);
+      const nextDevice = devices[(currentIdx + 1) % devices.length];
+      if (nextDevice) {
+        saveWebcamDeviceId(nextDevice.deviceId);
+        await get().startWebcam({ deviceId: nextDevice.deviceId });
+      }
+    },
+
+    toggleSidebarWebcamHidden: (id) => {
+      set((s) => {
+        const next = { ...s.hiddenSidebarWebcams };
+        if (next[id]) delete next[id];
+        else next[id] = true;
+        return { hiddenSidebarWebcams: next };
+      });
+    },
+
+    setSidebarWebcamHidden: (id, hidden) => {
+      set((s) => {
+        const next = { ...s.hiddenSidebarWebcams };
+        if (hidden) next[id] = true;
+        else delete next[id];
+        return { hiddenSidebarWebcams: next };
+      });
+    },
+
+    toggleChatWebcamHidden: (id) => {
+      set((s) => {
+        const next = { ...s.hiddenChatWebcams };
+        if (next[id]) delete next[id];
+        else next[id] = true;
+        return {
+          hiddenChatWebcams: next,
+          chatVideoSpotlightId: next[id] && s.chatVideoSpotlightId === id ? null : s.chatVideoSpotlightId,
+        };
+      });
+    },
+
+    showAllHiddenChatWebcams: () => {
+      set({ hiddenChatWebcams: {} });
+    },
+
+    setChatVideoCallOpen: (open) => {
+      set({ chatVideoCallOpen: open });
+    },
+
+    setChatVideoSpotlightId: (id) => {
+      set({ chatVideoSpotlightId: id });
+    },
+
     joinRoom: async (roomId, password, strategy) => {
       const cleanRoom = roomId.trim();
       if (!cleanRoom) {
@@ -4516,6 +4810,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       activeShareTarget = null;
       webrtcScreenStreamsBackup.clear();
       syncWatchedScreenAudio(null);
+      get().stopWebcam();
       await get().stopAllScreenShares();
       await get().revokeRdpControl('Odadan ayrılındı');
       trysteroEngine.disconnect();
@@ -4563,6 +4858,13 @@ export const useAppStore = create<AppStoreState>((set, get) => {
         whiteboardLastActor: null,
         nativePlayerActive: false,
         udpDirectActive: false,
+        webcamActive: false,
+        webcamBusy: false,
+        localWebcamStream: null,
+        hiddenSidebarWebcams: {},
+        hiddenChatWebcams: {},
+        chatVideoCallOpen: false,
+        chatVideoSpotlightId: null,
       });
     },
 

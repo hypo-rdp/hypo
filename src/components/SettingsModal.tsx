@@ -17,6 +17,7 @@ import {
   Sliders,
   Sparkles,
   Trash2,
+  Video,
   Volume2,
   Wifi,
   X,
@@ -160,6 +161,10 @@ export function SettingsModal() {
     audioInputs,
     audioOutputs,
     refreshAudioDevices,
+    videoInputs,
+    selectedWebcamDeviceId,
+    refreshVideoDevices,
+    setSelectedWebcamDevice,
     micTestEnabled,
     toggleMicTest,
     micLevel,
@@ -222,11 +227,12 @@ export function SettingsModal() {
   useEffect(() => {
     if (showSettings) {
       refreshAudioDevices();
+      refreshVideoDevices();
       refreshTotpStatus();
     } else {
       setCapturingKey(null);
     }
-  }, [showSettings, refreshAudioDevices, refreshTotpStatus]);
+  }, [showSettings, refreshAudioDevices, refreshVideoDevices, refreshTotpStatus]);
 
   useEffect(() => {
     if (!showSettings) return;
@@ -943,7 +949,10 @@ export function SettingsModal() {
                     </h3>
                     <button
                       type="button"
-                      onClick={() => refreshAudioDevices()}
+                      onClick={() => {
+                        void refreshAudioDevices();
+                        void refreshVideoDevices();
+                      }}
                       className="hypo-btn hypo-btn--sm"
                     >
                       <RefreshCw className="w-3.5 h-3.5" /> {pick('Refresh', 'Yenile')}
@@ -981,6 +990,25 @@ export function SettingsModal() {
                       >
                         <option value="default">{pick('Default', 'Varsayılan')}</option>
                         {audioOutputs.map((d) => (
+                          <option key={d.deviceId} value={d.deviceId}>
+                            {d.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="space-y-1.5 sm:col-span-2">
+                      <span className="text-[#c2c1d1] font-medium flex items-center gap-1.5">
+                        <Video className="w-3.5 h-3.5 text-[#4ad9a0]" />{' '}
+                        {pick('Camera / Webcam (Video Call)', 'Kamera / Webcam (Görüntülü Görüşme)')}
+                      </span>
+                      <select
+                        value={selectedWebcamDeviceId ?? ''}
+                        onChange={(e) => void setSelectedWebcamDevice(e.target.value || null)}
+                        className="hypo-select w-full"
+                      >
+                        <option value="">{pick('Default / Auto (Phone Front Camera)', 'Varsayılan / Otomatik (Telefon Ön Kamera)')}</option>
+                        {videoInputs.map((d) => (
                           <option key={d.deviceId} value={d.deviceId}>
                             {d.label}
                           </option>

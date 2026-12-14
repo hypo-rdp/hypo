@@ -42,6 +42,7 @@ export function App() {
     setMobileSidebarOpen,
     peers,
     sharingScreen,
+    webcamActive,
     approvedWatchPeers,
     dismissedWatchPeers,
     transfers,
@@ -153,6 +154,7 @@ export function App() {
 
   const peerList = Object.values(peers);
   const anyLiveStream = sharingScreen || peerList.some((p) => p.sharingScreen);
+  const anyLiveWebcam = webcamActive || peerList.some((p) => p.sharingWebcam || Boolean(p.webcamStream));
   const pendingWatchOffers = peerList.filter(
     (p) => p.sharingScreen && !approvedWatchPeers[p.id] && !dismissedWatchPeers[p.id],
   ).length;
@@ -171,7 +173,13 @@ export function App() {
     activityIcon?: boolean;
     activityTitle?: string;
   }> = [
-    { id: 'chat', label: t('tab.chat'), icon: MessageSquare, badge: chatBadge || undefined },
+    {
+      id: 'chat',
+      label: t('tab.chat'),
+      icon: MessageSquare,
+      badge: chatBadge || undefined,
+      liveDot: anyLiveWebcam,
+    },
     {
       id: 'stage',
       label: t('tab.stage'),
@@ -271,8 +279,10 @@ export function App() {
                   )}
                   {liveDot && (
                     <span
-                      className="w-2 h-2 rounded-full bg-[#ff6d85] shrink-0"
-                      title={pick('Live', 'Yayında')}
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        id === 'chat' ? 'bg-[#4ad9a0]' : 'bg-[#ff6d85]'
+                      }`}
+                      title={id === 'chat' ? pick('Video Call Active', 'Görüntülü Görüşme Aktif') : pick('Live', 'Yayında')}
                     />
                   )}
                   {activityIcon && (
