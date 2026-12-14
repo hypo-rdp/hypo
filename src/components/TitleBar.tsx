@@ -23,7 +23,7 @@ import {
 import { useI18n } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
 
-export const HYPO_RELEASES_URL = 'https://github.com/rtsa/hypo/releases/latest';
+export const HYPO_RELEASES_URL = 'https://github.com/hypo-rdp/hypo/releases/latest';
 
 function formatBitrate(kbps: number): string {
   if (kbps >= 1000) return `${(kbps / 1000).toFixed(2)} Mbps`;

@@ -2,16 +2,16 @@
 
 **Serverless P2P Remote Desktop (RDP), Ultra-Low-Latency GPU Screen Sharing, Studio Voice Chat, Encrypted Virtual LAN & File Sharing — for Windows Desktop and Web/Mobile Browsers.**
 
-[![Live Web App](https://img.shields.io/badge/Web%20App-rtsa.github.io%2Fhypo-22d3ee?style=for-the-badge&logo=googlechrome&logoColor=white)](https://rtsa.github.io/hypo/)
-[![Windows Download](https://img.shields.io/badge/Windows%20Installer-v1.0.0-8b5cf6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/rtsa/hypo/releases/latest)
+[![Live Web App](https://img.shields.io/badge/Web%20App-hypo--rdp.github.io%2Fhypo-22d3ee?style=for-the-badge&logo=googlechrome&logoColor=white)](https://hypo-rdp.github.io/hypo/)
+[![Windows Download](https://img.shields.io/badge/Windows%20Installer-v1.0.0-8b5cf6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/hypo-rdp/hypo/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](./LICENSE)
 
 ---
 
 ## Quick Access
 
-- **Use directly in any Desktop or Mobile Browser (no install):** [https://rtsa.github.io/hypo/](https://rtsa.github.io/hypo/)
-- **Download Windows Desktop App (Host RDP, GPU NVENC, Virtual LAN):** [Latest Release (`HYPO_1.0.0_x64-setup.exe`)](https://github.com/rtsa/hypo/releases/latest)
+- **Use directly in any Desktop or Mobile Browser (no install):** [https://hypo-rdp.github.io/hypo/](https://hypo-rdp.github.io/hypo/)
+- **Download Windows Desktop App (Host RDP, GPU NVENC, Virtual LAN):** [Latest Release (`HYPO_1.0.0_x64-setup.exe`)](https://github.com/hypo-rdp/hypo/releases/latest)
 
 ---
 
